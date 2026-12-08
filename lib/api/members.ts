@@ -36,11 +36,20 @@ export function getLookupActionBlocker(
 
 export type MemberDirectoryStatus = 'ACTIVE' | 'ASSOCIATE';
 export type MemberDirectoryOnboarded = 'true' | 'false';
+export type MemberDirectorySortBy = 'lastName' | 'fellowshipId';
+export type MemberDirectorySortOrder = 'asc' | 'desc';
 
 export interface MemberDirectoryFilters {
   q?: string;
   status?: MemberDirectoryStatus;
   onboarded?: MemberDirectoryOnboarded;
+}
+
+export interface MemberDirectoryListParams extends MemberDirectoryFilters {
+  page?: number;
+  pageSize?: number;
+  sortBy?: MemberDirectorySortBy;
+  sortOrder?: MemberDirectorySortOrder;
 }
 
 const directoryRowSchema = z.object({
@@ -50,8 +59,14 @@ const directoryRowSchema = z.object({
   lastName: z.string(),
 });
 
+export type MemberDirectoryRow = z.infer<typeof directoryRowSchema>;
+
 const directoryListSchema = z.object({
   members: z.array(directoryRowSchema),
+  page: z.number().int().positive(),
+  pageSize: z.number().int().positive(),
+  total: z.number().int().nonnegative(),
+  totalPages: z.number().int().nonnegative(),
 });
 
 export type MemberDirectoryList = z.infer<typeof directoryListSchema>;
@@ -80,7 +95,7 @@ const directorySummarySchema = z.object({
 
 export type MemberDirectorySummary = z.infer<typeof directorySummarySchema>;
 
-function toQueryParams(filters: MemberDirectoryFilters): Record<string, string> {
+function toFilterParams(filters: MemberDirectoryFilters): Record<string, string> {
   const params: Record<string, string> = {};
   const q = filters.q?.trim();
   if (q) params.q = q;
@@ -89,11 +104,20 @@ function toQueryParams(filters: MemberDirectoryFilters): Record<string, string> 
   return params;
 }
 
+function toListParams(params: MemberDirectoryListParams = {}): Record<string, string> {
+  const query = toFilterParams(params);
+  if (params.page != null) query.page = String(params.page);
+  if (params.pageSize != null) query.pageSize = String(params.pageSize);
+  if (params.sortBy) query.sortBy = params.sortBy;
+  if (params.sortOrder) query.sortOrder = params.sortOrder;
+  return query;
+}
+
 export async function listMembers(
-  filters: MemberDirectoryFilters = {},
+  params: MemberDirectoryListParams = {},
 ): Promise<MemberDirectoryList> {
   const { data } = await apiClient.get('/v1/members/list', {
-    params: toQueryParams(filters),
+    params: toListParams(params),
   });
   return parseResponse(directoryListSchema, data);
 }
@@ -102,7 +126,7 @@ export async function getMemberSummary(
   filters: MemberDirectoryFilters = {},
 ): Promise<MemberDirectorySummary> {
   const { data } = await apiClient.get('/v1/members/summary', {
-    params: toQueryParams(filters),
+    params: toFilterParams(filters),
   });
   return parseResponse(directorySummarySchema, data);
 }
