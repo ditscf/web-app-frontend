@@ -1,0 +1,55 @@
+.signup-theme {
+  --radius: 1.4rem;
+}
+
+.signup-theme {
+  & :is([data-slot='card'], [data-slot='alert-dialog-content']) {
+    border-radius: var(--radius);
+  }
+
+  & :is([data-slot='button'], [data-slot='input'], [data-slot='textarea'],
+    [data-slot='select-trigger'], [data-slot='select-content'],
+    [data-slot='dropdown-menu-content'], [data-slot='popover-content']) {
+    border-radius: calc(var(--radius) - 0.75rem);
+    letter-spacing: normal;
+    text-transform: none;
+  }
+
+  & :is([data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger']) {
+    border-color: var(--input);
+    padding-inline: 0.75rem;
+  }
+
+  & :is([data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger']):focus-visible {
+    border-color: var(--ring);
+  }
+
+  & :is([data-slot='input'], [data-slot='textarea'], [data-slot='select-trigger'])[aria-invalid='true'] {
+    border-color: var(--destructive);
+  }
+
+  & :is([data-slot='label'], [data-slot='card-title'], [data-slot='dropdown-menu-item']) {
+    letter-spacing: normal;
+    text-transform: none;
+  }
+
+  & [data-slot='badge'] {
+    border-radius: 999px;
+  }
+
+  /* Feature components use text-accent for links and icons. */
+  & .text-accent {
+    color: var(--accent);
+  }
+}
+
+.signup-theme [data-slot="input"] {
+  min-height: 2.75rem;
+}
+
+.signup-theme [data-slot="select-trigger"] {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  background: var(--card);
+}

@@ -8,7 +8,7 @@ export function AuthCard({
   children,
   className,
 }: {
-  eyebrow: string;
+  eyebrow?: string;
   title: string;
   description?: ReactNode;
   children: ReactNode;
@@ -21,10 +21,12 @@ export function AuthCard({
         className,
       )}
     >
-      <p className='text-xs font-semibold uppercase tracking-widest text-accent'>
-        {eyebrow}
-      </p>
-      <h1 className='mt-2 text-2xl font-bold leading-tight tracking-tight sm:text-3xl'>
+      {eyebrow ? (
+        <p className='mb-2 text-xs font-semibold uppercase tracking-widest text-accent'>
+          {eyebrow}
+        </p>
+      ) : null}
+      <h1 className='text-2xl font-bold leading-tight tracking-tight sm:text-3xl'>
         {title}
       </h1>
       {description ? (

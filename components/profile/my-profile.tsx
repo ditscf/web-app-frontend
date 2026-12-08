@@ -2,9 +2,7 @@
 
 import {
   IdCard,
-  Mail,
   PencilLine,
-  ShieldCheck,
   UserRound,
 } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -19,7 +17,6 @@ import {
   dashboardCardClassName,
 } from '@/components/dashboard/dashboard-page';
 import { NoAccess } from '@/components/dashboard/no-access';
-import { PageHeader } from '@/components/dashboard/page-header';
 import { EmailChangeCard } from '@/components/profile/email-change-card';
 import { ProfileDetailsForm } from '@/components/profile/profile-details-form';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
@@ -56,37 +53,6 @@ function getInitials(firstName: string, lastName: string): string {
   return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
 }
 
-function SummaryStat({
-  icon: Icon,
-  label,
-  value,
-  hint,
-}: {
-  icon: typeof IdCard;
-  label: string;
-  value: string;
-  hint?: string;
-}) {
-  return (
-    <Card className={cn('p-5', dashboardCardClassName)}>
-      <div className="flex gap-4">
-        <div className="flex size-10 shrink-0 items-center justify-center bg-accent/10 text-accent">
-          <Icon size={20} aria-hidden />
-        </div>
-        <div className="min-w-0">
-          <p className="text-xs font-semibold tracking-widest text-muted-foreground uppercase">
-            {label}
-          </p>
-          <p className="mt-1 truncate text-lg font-bold text-foreground">{value}</p>
-          {hint ? (
-            <p className="mt-0.5 truncate text-sm text-muted-foreground">{hint}</p>
-          ) : null}
-        </div>
-      </div>
-    </Card>
-  );
-}
-
 function ProfileSectionCard({
   title,
   icon: Icon,
@@ -101,11 +67,11 @@ function ProfileSectionCard({
   className?: string;
 }) {
   return (
-    <Card className={cn('p-6', dashboardCardClassName, className)}>
+    <Card className={cn('min-w-0 p-5 sm:p-6', dashboardCardClassName, className)}>
       <div>
-        <div className="flex items-start justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-start gap-3">
-            <div className="flex size-10 shrink-0 items-center justify-center bg-accent/10 text-accent">
+            <div className="flex size-10 shrink-0 items-center justify-center rounded-[0.7rem] bg-accent/10 text-accent">
               <Icon size={20} aria-hidden />
             </div>
             <h2 className="pt-2 text-lg font-bold text-foreground">{title}</h2>
@@ -231,43 +197,24 @@ export function MyProfile() {
 
   return (
     <DashboardPage>
-      <PageHeader
-        eyebrow="My profile"
-        title={displayName}
-        description="Your details as the fellowship keeps them. Update contact info here; Fellowship ID and membership status are managed by the fellowship."
-        leading={
-          <Avatar className="size-16">
-            <AvatarFallback className="bg-accent text-lg font-bold text-accent-foreground">
+      <header className="flex flex-wrap items-center justify-between gap-5 rounded-[1.25rem] bg-linear-to-br from-[#091f36] via-[#103550] to-[#22526b] px-5 py-6 text-white shadow-sm sm:p-8">
+        <div className="flex min-w-0 items-center gap-4">
+          <Avatar aria-hidden className="size-14 shrink-0 sm:size-16">
+            <AvatarFallback className="bg-[#ffda98] text-xl font-semibold text-[#102d46]">
               {initials}
             </AvatarFallback>
           </Avatar>
-        }
-      />
-
-      {profileState.status === 'ready' ? (
-        <div className="grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <SummaryStat
-            icon={IdCard}
-            label="Fellowship ID"
-            value={profileState.profile.fellowshipId}
-            hint="Your unique member identifier"
-          />
-          <SummaryStat
-            icon={ShieldCheck}
-            label="Membership"
-            value={
-              MEMBERSHIP_STATUS_LABELS[profileState.profile.membershipStatus]
-            }
-            hint={`Born ${formatDateOfBirth(profileState.profile.dateOfBirth)}`}
-          />
-          <SummaryStat
-            icon={Mail}
-            label="Sign-in email"
-            value={profileState.profile.email}
-            hint="Used for login codes"
-          />
+          <div className="min-w-0">
+            <p className="text-xs font-semibold tracking-[0.16em] text-[#ffda98] uppercase">My profile</p>
+            <h1 className="mt-1 text-2xl leading-tight font-semibold tracking-tight wrap-anywhere sm:text-3xl">{displayName}</h1>
+            <p className="mt-1 text-sm text-white/85">{MEMBERSHIP_STATUS_LABELS[profile?.membershipStatus ?? actor.membershipStatus]}</p>
+          </div>
         </div>
-      ) : null}
+        <dl className="rounded-[0.875rem] border border-white/20 bg-white/5 px-4 py-3">
+          <dt className="flex items-center gap-2 text-xs font-medium text-white/80"><IdCard className="size-4 text-[#ffda98]" aria-hidden /> Fellowship ID</dt>
+          <dd className="mt-1 font-mono text-xl tracking-wider tabular-nums">{profile?.fellowshipId ?? actor.fellowshipId}</dd>
+        </dl>
+      </header>
 
       {profileState.status === 'loading' ? (
         <div className="grid min-w-0 gap-4 lg:grid-cols-2" role="status">
@@ -282,28 +229,21 @@ export function MyProfile() {
       ) : null}
 
       {profileState.status === 'ready' ? (
-        <>
-          <div
-            className={cn(
-              'grid gap-6',
-              isEditing ? 'lg:grid-cols-1' : 'lg:grid-cols-2',
-            )}
-          >
+        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
             <ProfileSectionCard
-              title="Personal details"
+              title="Profile details"
               icon={UserRound}
-              className={isEditing ? 'lg:col-span-1' : undefined}
               action={
                 isEditing ? null : (
                   <Button
                     type="button"
-                    variant="ghost"
+                    variant="outline"
                     size="sm"
-                    className="shrink-0 normal-case tracking-normal text-primary"
+                    className="shrink-0 normal-case tracking-normal text-accent"
                     onClick={() => setIsEditing(true)}
                   >
                     <PencilLine size={14} aria-hidden />
-                    Edit
+                    Edit details
                   </Button>
                 )
               }
@@ -315,7 +255,10 @@ export function MyProfile() {
                   onCancel={() => setIsEditing(false)}
                 />
               ) : (
-                <dl className="grid gap-3 border border-border bg-muted/40 p-4 sm:grid-cols-2">
+                <div className="grid gap-5">
+                  <section className="border-t border-border pt-4">
+                    <h3 className="mb-3 text-sm font-bold text-accent">Personal information</h3>
+                    <dl className="grid gap-4 sm:grid-cols-2">
                   <DetailItem
                     label="First name"
                     value={profileState.profile.firstName}
@@ -328,6 +271,12 @@ export function MyProfile() {
                     label="Phone number"
                     value={profileState.profile.phone}
                   />
+                  <DetailItem label="Date of birth (read-only)" value={formatDateOfBirth(profileState.profile.dateOfBirth)} />
+                    </dl>
+                  </section>
+                  <section className="border-t border-border pt-4">
+                    <h3 className="mb-3 text-sm font-bold text-accent">Academic information</h3>
+                    <dl className="grid gap-4 sm:grid-cols-2">
                   <DetailItem label="Class" value={profileState.profile.class} />
                   <DetailItem
                     label="Course"
@@ -337,39 +286,17 @@ export function MyProfile() {
                     label="Year of study"
                     value={profileState.profile.yearOfStudy}
                   />
-                </dl>
+                    </dl>
+                  </section>
+                </div>
               )}
             </ProfileSectionCard>
-
-            {!isEditing ? (
-              <ProfileSectionCard title="Membership" icon={ShieldCheck}>
-                <dl className="grid gap-3 border border-border bg-muted/40 p-4 sm:grid-cols-2">
-                  <DetailItem
-                    label="Fellowship ID"
-                    value={profileState.profile.fellowshipId}
-                  />
-                  <DetailItem
-                    label="Membership status"
-                    value={
-                      MEMBERSHIP_STATUS_LABELS[
-                        profileState.profile.membershipStatus
-                      ]
-                    }
-                  />
-                  <DetailItem
-                    label="Date of birth"
-                    value={formatDateOfBirth(profileState.profile.dateOfBirth)}
-                  />
-                </dl>
-              </ProfileSectionCard>
-            ) : null}
-          </div>
 
           <EmailChangeCard
             email={profileState.profile.email}
             onChanged={handleEmailChanged}
           />
-        </>
+        </div>
       ) : null}
     </DashboardPage>
   );

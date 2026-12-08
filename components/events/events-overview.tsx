@@ -1,49 +1,40 @@
 'use client';
 
-import { CalendarDays, MapPin, Plus } from 'lucide-react';
-import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
+import { Plus } from 'lucide-react';
+import { EventPhotoCard } from '@/components/events/event-photo-card';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { useCurrentActor } from '@/components/auth/current-actor-provider';
 import { EmptyState, ErrorState, LoadingState } from '@/components/dashboard/async-state';
-import {
-  DashboardPage,
-  dashboardCardClassName,
-} from '@/components/dashboard/dashboard-page';
+import { DashboardPage } from '@/components/dashboard/dashboard-page';
 import { NoAccess } from '@/components/dashboard/no-access';
 import { PageHeader } from '@/components/dashboard/page-header';
-import { StatusBadge, type StatusTone } from '@/components/dashboard/status-badge';
+import { StatusBadge } from '@/components/dashboard/status-badge';
 import { CreateEventDialog } from '@/components/events/create-event-dialog';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { getUserFacingMessage, toApiError } from '@/lib/api/errors';
-import { listEvents, type EventSummary, type EventsList } from '@/lib/api/events';
+import { listEvents, listEventSessions, type EventsList } from '@/lib/api/events';
 import { canCreateEvents, canViewEvents } from '@/lib/auth/access';
 import { YEAR_STATUS_LABELS } from '@/lib/auth/responsibility-labels';
 
-const EVENT_ROLE_LABELS: Record<string, string> = {
-  EVENT_CHAIRMAN: 'Event Chairman',
-  EVENT_TREASURER: 'Event Treasurer',
-  EVENT_SECRETARY: 'Event Secretary',
-};
-
-const STATUS_LABELS: Record<EventSummary['status'], string> = {
-  ACTIVE: 'Active',
-  CLOSED: 'Closed',
-  ARCHIVED: 'Archived',
-};
-
-const STATUS_TONES: Record<EventSummary['status'], StatusTone> = {
-  ACTIVE: 'success',
-  CLOSED: 'warning',
-  ARCHIVED: 'neutral',
-};
-
 type LoadState =
   | { status: 'loading' }
-  | { status: 'ready'; data: EventsList }
+  | { status: 'ready'; data: EventsList; sessionDates: Map<string, string> }
   | { status: 'error'; message: string }
   | { status: 'forbidden'; message: string };
+
+const fellowshipDate = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Africa/Dar_es_Salaam',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+function getToday() {
+  const parts = fellowshipDate.formatToParts(new Date());
+  const part = (type: 'year' | 'month' | 'day') => parts.find((entry) => entry.type === type)?.value;
+  return `${part('year')}-${part('month')}-${part('day')}`;
+}
 
 export function EventsOverview() {
   const actor = useCurrentActor();
@@ -52,11 +43,33 @@ export function EventsOverview() {
   const [state, setState] = useState<LoadState>({ status: 'loading' });
   const [isCreateOpen, setIsCreateOpen] = useState(false);
 
-  const reload = useCallback(() => {
-    setState({ status: 'loading' });
-    listEvents()
-      .then((data) => setState({ status: 'ready', data }))
+  const [loadAttempt, setLoadAttempt] = useState(0);
+
+  useEffect(() => {
+    if (!isAllowed) return;
+    let current = true;
+
+    void listEvents()
+      .then(async (data) => {
+        const today = getToday();
+        const activeEvents = data.events.filter(({ status }) => status === 'ACTIVE');
+        const schedules = await Promise.allSettled(
+          activeEvents.map(async ({ id }) => {
+            const { sessions } = await listEventSessions(id);
+            const next = sessions.map(({ heldOn }) => heldOn).filter((date) => date >= today).sort()[0];
+            return { id, next };
+          }),
+        );
+        const sessionDates = new Map<string, string>();
+        for (const schedule of schedules) {
+          if (schedule.status === 'fulfilled' && schedule.value.next) {
+            sessionDates.set(schedule.value.id, schedule.value.next);
+          }
+        }
+        if (current) setState({ status: 'ready', data, sessionDates });
+      })
       .catch((error: unknown) => {
+        if (!current) return;
         const apiError = toApiError(error);
         if (apiError.kind === 'unauthenticated') return;
         if (apiError.kind === 'forbidden') {
@@ -65,12 +78,13 @@ export function EventsOverview() {
         }
         setState({ status: 'error', message: getUserFacingMessage(error) });
       });
-  }, []);
+    return () => { current = false; };
+  }, [isAllowed, loadAttempt]);
 
-  useEffect(() => {
-    if (!isAllowed) return;
-    reload();
-  }, [isAllowed, reload]);
+  function reload() {
+    setState({ status: 'loading' });
+    setLoadAttempt((attempt) => attempt + 1);
+  }
 
   if (!isAllowed) return <NoAccess />;
   if (state.status === 'forbidden') return <NoAccess message={state.message} />;
@@ -78,14 +92,18 @@ export function EventsOverview() {
   const operativeYear = state.status === 'ready' ? state.data.operativeYear : null;
   const events = state.status === 'ready' ? state.data.events : [];
   const yearIsOpen = operativeYear?.status === 'OPEN';
+  const sessionDates = state.status === 'ready' ? state.sessionDates : new Map<string, string>();
+  const scheduled = events.filter(({ id }) => sessionDates.has(id)).sort((left, right) =>
+    (sessionDates.get(left.id) ?? '').localeCompare(sessionDates.get(right.id) ?? ''),
+  );
+  const orderedEvents = [...scheduled, ...events.filter(({ id }) => !sessionDates.has(id))];
 
   return (
     <DashboardPage>
       <PageHeader
-        eyebrow="Events"
         title="Fellowship events"
         description={
-          operativeYear
+          state.status !== 'ready' ? 'Explore fellowship events and sessions.' : operativeYear
             ? `Events for ${operativeYear.label}.`
             : 'No fellowship year is open, so no events are listed.'
         }
@@ -125,56 +143,15 @@ export function EventsOverview() {
         />
       ) : null}
 
-      {state.status === 'ready' && events.length > 0 ? (
-        <div className="grid min-w-0 gap-4 sm:grid-cols-2">
-          {events.map((event) => (
-            <Card key={event.id} className={dashboardCardClassName}>
-              <CardHeader className="gap-2">
-                <div className="flex items-start justify-between gap-3">
-                  <CardTitle className="text-lg font-semibold tracking-normal normal-case">
-                    <Link
-                      href={`/dashboard/events/${event.id}`}
-                      className="hover:underline"
-                    >
-                      {event.name}
-                    </Link>
-                  </CardTitle>
-                  <StatusBadge tone={STATUS_TONES[event.status]}>
-                    {STATUS_LABELS[event.status]}
-                  </StatusBadge>
-                </div>
-                <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
-                  <MapPin className="size-3.5" aria-hidden />
-                  {event.venue ?? 'Venue not set'}
-                </p>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {event.committee.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">No committee yet</p>
-                ) : (
-                  <ul className="space-y-1 text-sm">
-                    {event.committee.map((member) => (
-                      <li key={`${member.role}-${member.personId}`}>
-                        <span className="font-medium">
-                          {EVENT_ROLE_LABELS[member.role] ?? member.role}
-                        </span>
-                        {': '}
-                        {member.firstName} {member.lastName}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                <Button asChild variant="outline" size="sm">
-                  <Link href={`/dashboard/events/${event.id}`}>
-                    <CalendarDays />
-                    Open event
-                  </Link>
-                </Button>
-              </CardContent>
-            </Card>
+      {orderedEvents.length > 0 && (
+        <ul aria-label="Fellowship events" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {orderedEvents.map((event, index) => (
+            <li key={event.id} className="min-w-0">
+              <EventPhotoCard event={event} index={index} nextDate={sessionDates.get(event.id)} />
+            </li>
           ))}
-        </div>
-      ) : null}
+        </ul>
+      )}
 
       <CreateEventDialog
         open={isCreateOpen}

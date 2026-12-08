@@ -17,7 +17,7 @@ const REQUEST_TIMEOUT_MS = 15_000;
 let unauthenticatedHandler: UnauthenticatedHandler | null = null;
 
 if (!SERVER_URI) {
-  throw new Error('NEXT_PUBLIC_API_URL is not set.');
+  throw new Error('Set NEXT_PUBLIC_API_URL in the frontend environment and restart Next.js.');
 }
 
 // Custom headers are not allowed by the API's CORS policy (Content-Type only),

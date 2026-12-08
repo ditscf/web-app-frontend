@@ -5,16 +5,22 @@ import { ditscfLogoImage } from '@/lib/site-content';
 
 export default function OnboardingLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <CurrentActorProvider>
-      <div className="min-h-screen bg-muted">
-        <header className="border-b border-border bg-card">
-          <div className="mx-auto flex h-16 max-w-2xl items-center justify-between gap-4 px-4 sm:px-6">
-            <Image src={ditscfLogoImage} alt="DITSCF" className="h-9 w-auto object-contain" priority />
-            <SignOutButton />
+    <div className="min-h-screen bg-background text-foreground">
+      <CurrentActorProvider>
+        <header className="mx-auto flex h-20 max-w-6xl items-center justify-between gap-4 px-4 sm:px-8">
+          <div className="flex items-center gap-3 font-bold">
+            <Image
+              src={ditscfLogoImage}
+              alt=""
+              className="h-10 w-auto bg-sidebar p-2 object-contain"
+              priority
+            />
+            DITSCF
           </div>
+          <SignOutButton />
         </header>
-        <main className="px-4 py-8 sm:px-6 sm:py-12">{children}</main>
-      </div>
-    </CurrentActorProvider>
+        <main className="px-4 pt-2 pb-10 sm:px-8 sm:pt-5">{children}</main>
+      </CurrentActorProvider>
+    </div>
   );
 }

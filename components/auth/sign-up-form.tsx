@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowLeft, ArrowRight, CalendarIcon, Check, PencilLine } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CalendarIcon, Check, CircleAlert, ClipboardCheck, GraduationCap, Mail, PencilLine, UserRound } from 'lucide-react';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
 import {
@@ -10,7 +10,6 @@ import {
   type FormEvent,
   type ReactNode,
 } from 'react';
-import { toast } from 'sonner';
 import { AuthCard } from '@/components/auth/auth-card';
 import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
@@ -58,7 +57,7 @@ interface StepConfig {
   id: SignUpStep;
   eyebrow: string;
   title: string;
-  description: string;
+  description?: string;
   fields: readonly SignUpField[];
   focusId: string | null;
 }
@@ -67,8 +66,7 @@ const STEPS: readonly StepConfig[] = [
   {
     id: 'basic',
     eyebrow: 'Basic information',
-    title: "Let's start with you.",
-    description: 'Tell us your name and date of birth.',
+    title: 'Basic information',
     fields: ['firstName', 'lastName', 'dateOfBirth'],
     focusId: 'firstName',
   },
@@ -91,13 +89,15 @@ const STEPS: readonly StepConfig[] = [
   {
     id: 'review',
     eyebrow: 'Review',
-    title: 'Check your details.',
+    title: 'Review your application',
     description:
-      'Make sure everything is correct before you submit your application.',
+      'Check your details below. Use Edit to update a section before submitting.',
     fields: [],
     focusId: null,
   },
 ];
+
+const STEP_ICONS = [UserRound, Mail, GraduationCap, ClipboardCheck];
 
 const REVIEW_STEP_INDEX = STEPS.length - 1;
 
@@ -204,6 +204,7 @@ export function SignUpForm() {
   const [isReturningToReview, setIsReturningToReview] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [submissionError, setSubmissionError] = useState<string | null>(null);
   const isLocked = isSubmitting || isSubmitted;
   const step = STEPS[stepIndex];
   const isReviewStep = step.id === 'review';
@@ -236,6 +237,7 @@ export function SignUpForm() {
 
   function goToStep(index: number) {
     setErrors({});
+    setSubmissionError(null);
     setStepIndex(index);
   }
 
@@ -252,6 +254,7 @@ export function SignUpForm() {
   async function submitApplication() {
     if (isLocked) return;
 
+    setSubmissionError(null);
     setIsSubmitting(true);
     try {
       await registerApplication(data);
@@ -261,17 +264,13 @@ export function SignUpForm() {
         apiError.kind === 'validation'
           ? apiError.messages.join(' ')
           : getUserFacingMessage(error);
-      toast.error("We couldn't submit your application", { description });
+      setSubmissionError(description);
       return;
     } finally {
       setIsSubmitting(false);
     }
 
     setIsSubmitted(true);
-    toast.success('Application received', {
-      description:
-        "Your application is under review. We'll email you once it's accepted.",
-    });
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -306,290 +305,326 @@ export function SignUpForm() {
   }
 
   return (
-    <div className='w-full max-w-lg'>
-      <StepProgress currentIndex={stepIndex} />
-      <motion.div
-        key={step.id}
-        initial={{ opacity: 0, y: 16 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.35 }}
-      >
-        <AuthCard
-          eyebrow={step.eyebrow}
-          title={step.title}
-          description={step.description}
-        >
-          <form noValidate onSubmit={handleSubmit} className='space-y-5'>
-            {step.id === 'basic' ? (
-              <>
-                <div className='grid gap-5 sm:grid-cols-2'>
-                  <TextField
-                    field='firstName'
-                    label='First name'
-                    error={errors.firstName}
-                    autoComplete='given-name'
-                    maxLength={NAME_MAX_LENGTH}
-                    placeholder='Johnson'
-                    value={data.firstName}
-                    onChange={(event) =>
-                      updateField('firstName', event.target.value)
-                    }
-                  />
-                  <TextField
-                    field='lastName'
-                    label='Last name'
-                    error={errors.lastName}
-                    autoComplete='family-name'
-                    maxLength={NAME_MAX_LENGTH}
-                    placeholder='Rutabangwa'
-                    value={data.lastName}
-                    onChange={(event) =>
-                      updateField('lastName', event.target.value)
-                    }
-                  />
-                </div>
-                <DateOfBirthField
-                  value={data.dateOfBirth}
-                  error={errors.dateOfBirth}
-                  disabled={isLocked}
-                  onChange={(value) => updateField('dateOfBirth', value)}
-                />
-              </>
-            ) : null}
-
-            {step.id === 'contact' ? (
-              <>
-                <TextField
-                  field='email'
-                  label='Email address'
-                  error={errors.email}
-                  type='email'
-                  inputMode='email'
-                  autoComplete='email'
-                  placeholder='you@example.com'
-                  value={data.email}
-                  onChange={(event) => updateField('email', event.target.value)}
-                />
-                <TextField
-                  field='phone'
-                  label='Phone number'
-                  error={errors.phone}
-                  type='tel'
-                  inputMode='tel'
-                  autoComplete='tel'
-                  maxLength={PHONE_MAX_LENGTH}
-                  placeholder='+255 745 000 000'
-                  value={data.phone}
-                  onChange={(event) => updateField('phone', event.target.value)}
-                />
-              </>
-            ) : null}
-
-            {step.id === 'education' ? (
-              <>
-                <FormField
-                  id='studyClass'
-                  label='Class'
-                  error={errors.studyClass}
-                >
-                  <Select
-                    name='studyClass'
-                    value={data.studyClass}
-                    onValueChange={handleStudyClassChange}
-                  >
-                    <SelectTrigger
-                      id='studyClass'
-                      {...getErrorProps('studyClass', errors.studyClass)}
-                    >
-                      <SelectValue placeholder='Choose your class' />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {studyClasses.map((studyClass) => (
-                        <SelectItem key={studyClass} value={studyClass}>
-                          {studyClass}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </FormField>
-                <FormField id='course' label='Course' error={errors.course}>
-                  <Select
-                    name='course'
-                    value={data.course}
-                    onValueChange={(value) => updateField('course', value)}
-                    disabled={!data.studyClass}
-                  >
-                    <SelectTrigger
-                      id='course'
-                      {...getErrorProps('course', errors.course)}
-                    >
-                      <SelectValue
-                        placeholder={
-                          data.studyClass
-                            ? 'Choose your course'
-                            : 'Choose your class first'
+    <div className='mx-auto grid w-full max-w-2xl overflow-hidden rounded-xl border border-border bg-card shadow-overlay'>
+      <aside className='border-b border-border bg-muted/40 px-5 py-5 text-foreground sm:px-8'>
+        <p className='mb-4 text-xs font-semibold tracking-widest text-[#104366] uppercase'>Join the fellowship</p>
+        <StepProgress currentIndex={stepIndex} isSubmitted={isSubmitted} />
+      </aside>
+      <div className='min-w-0 bg-card text-foreground'>
+        {isSubmitted ? (
+          <AuthCard
+            eyebrow='Registration'
+            title='Application received'
+            description="Your application is under review. We'll email you once it's accepted."
+            className='border-0 bg-transparent shadow-none sm:px-10 sm:py-9'
+          >
+            <Link href='/' className='inline-flex items-center gap-2 text-sm font-semibold text-accent hover:underline'>
+              <ArrowLeft size={16} /> Back to home
+            </Link>
+          </AuthCard>
+        ) : (
+          <motion.div
+            key={step.id}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.2 }}
+          >
+            <AuthCard
+              title={step.title}
+              description={step.description}
+              className='border-0 bg-transparent shadow-none sm:px-10 sm:py-9'
+            >
+              <form noValidate onSubmit={handleSubmit} className='space-y-5'>
+                {step.id === 'basic' ? (
+                  <>
+                    <div className='grid gap-5 sm:grid-cols-2'>
+                      <TextField
+                        field='firstName'
+                        label='First name'
+                        error={errors.firstName}
+                        autoComplete='given-name'
+                        maxLength={NAME_MAX_LENGTH}
+                        value={data.firstName}
+                        onChange={(event) =>
+                          updateField('firstName', event.target.value)
                         }
                       />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {courses.map((course) => (
-                        <SelectItem key={course} value={course}>
-                          {course}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </FormField>
-                <FormField
-                  id='yearOfStudy'
-                  label='Year of study'
-                  error={errors.yearOfStudy}
-                >
-                  <Select
-                    name='yearOfStudy'
-                    value={data.yearOfStudy}
-                    onValueChange={(value) => updateField('yearOfStudy', value)}
-                  >
-                    <SelectTrigger
-                      id='yearOfStudy'
-                      {...getErrorProps('yearOfStudy', errors.yearOfStudy)}
-                    >
-                      <SelectValue placeholder='Choose an academic year' />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {yearsOfStudy.map((year) => (
-                        <SelectItem key={year} value={year}>
-                          {year}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </FormField>
-              </>
-            ) : null}
-
-            {isReviewStep ? (
-              <div className='divide-y divide-border border border-border'>
-                <ReviewSection
-                  title='Basic information'
-                  isEditDisabled={isLocked}
-                  onEdit={() => handleEditStep('basic')}
-                >
-                  <ReviewItem label='First name' value={data.firstName} />
-                  <ReviewItem label='Last name' value={data.lastName} />
-                  <ReviewItem
-                    label='Date of birth'
-                    value={formatDate(data.dateOfBirth)}
-                  />
-                </ReviewSection>
-                <ReviewSection
-                  title='Contact details'
-                  isEditDisabled={isLocked}
-                  onEdit={() => handleEditStep('contact')}
-                >
-                  <ReviewItem
-                    label='Email address'
-                    value={data.email}
-                    className='sm:col-span-2'
-                    valueClassName='break-all'
-                  />
-                  <ReviewItem label='Phone number' value={data.phone} />
-                </ReviewSection>
-                <ReviewSection
-                  title='Education'
-                  isEditDisabled={isLocked}
-                  onEdit={() => handleEditStep('education')}
-                >
-                  <ReviewItem label='Class' value={data.studyClass} />
-                  <ReviewItem label='Year of study' value={data.yearOfStudy} />
-                  <ReviewItem
-                    label='Course'
-                    value={data.course}
-                    className='sm:col-span-2'
-                  />
-                </ReviewSection>
-              </div>
-            ) : null}
-
-            <div className='flex items-center gap-3 pt-1'>
-              {stepIndex > 0 ? (
-                <Button
-                  type='button'
-                  variant='ghost'
-                  size='lg'
-                  onClick={handleBack}
-                  disabled={isLocked}
-                >
-                  <ArrowLeft size={18} /> Back
-                </Button>
-              ) : null}
-              <Button
-                type='submit'
-                size='lg'
-                className='flex-1'
-                disabled={isLocked}
-              >
-                {isReviewStep ? (
-                  isSubmitted ? (
-                    <>
-                      Application submitted <Check size={18} />
-                    </>
-                  ) : isSubmitting ? (
-                    'Submitting...'
-                  ) : (
-                    <>
-                      Submit application <ArrowRight size={18} />
-                    </>
-                  )
-                ) : (
-                  <>
-                    {isReturningToReview ? 'Back to review' : 'Continue'}{' '}
-                    <ArrowRight size={18} />
+                      <TextField
+                        field='lastName'
+                        label='Last name'
+                        error={errors.lastName}
+                        autoComplete='family-name'
+                        maxLength={NAME_MAX_LENGTH}
+                        value={data.lastName}
+                        onChange={(event) =>
+                          updateField('lastName', event.target.value)
+                        }
+                      />
+                    </div>
+                    <DateOfBirthField
+                      value={data.dateOfBirth}
+                      error={errors.dateOfBirth}
+                      disabled={isLocked}
+                      onChange={(value) => updateField('dateOfBirth', value)}
+                    />
                   </>
-                )}
-              </Button>
-            </div>
-          </form>
-          {stepIndex === 0 ? (
-            <p className='mt-6 text-center text-sm text-muted-foreground'>
-              Already have an account?{' '}
-              <Link
-                href='/auth/signin'
-                className='font-bold text-accent hover:underline'
-              >
-                Sign in
-              </Link>
-            </p>
-          ) : null}
-        </AuthCard>
-      </motion.div>
+                ) : null}
+
+                {step.id === 'contact' ? (
+                  <div className='grid gap-5 sm:grid-cols-2'>
+                    <TextField
+                      field='email'
+                      label='Email address'
+                      error={errors.email}
+                      type='email'
+                      inputMode='email'
+                      autoComplete='email'
+                      placeholder='you@example.com'
+                      value={data.email}
+                      onChange={(event) => updateField('email', event.target.value)}
+                    />
+                    <TextField
+                      field='phone'
+                      label='Phone number'
+                      error={errors.phone}
+                      type='tel'
+                      inputMode='tel'
+                      autoComplete='tel'
+                      maxLength={PHONE_MAX_LENGTH}
+                      placeholder='+255 745 000 000'
+                      value={data.phone}
+                      onChange={(event) => updateField('phone', event.target.value)}
+                    />
+                  </div>
+                ) : null}
+
+                {step.id === 'education' ? (
+                  <div className='grid gap-5 sm:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] sm:[&>:first-child]:col-span-2'>
+                    <FormField
+                      id='studyClass'
+                      label='Class'
+                      error={errors.studyClass}
+                    >
+                      <Select
+                        name='studyClass'
+                        value={data.studyClass}
+                        onValueChange={handleStudyClassChange}
+                      >
+                        <SelectTrigger
+                          id='studyClass'
+                          {...getErrorProps('studyClass', errors.studyClass)}
+                        >
+                          <SelectValue placeholder='Choose your class' />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {studyClasses.map((studyClass) => (
+                            <SelectItem key={studyClass} value={studyClass}>
+                              {studyClass}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </FormField>
+                    <FormField id='course' label='Course' error={errors.course}>
+                      <Select
+                        name='course'
+                        value={data.course}
+                        onValueChange={(value) => updateField('course', value)}
+                        disabled={!data.studyClass}
+                      >
+                        <SelectTrigger
+                          id='course'
+                          {...getErrorProps('course', errors.course)}
+                        >
+                          <SelectValue
+                            placeholder={
+                              data.studyClass
+                                ? 'Choose your course'
+                                : 'Choose your class first'
+                            }
+                          />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {courses.map((course) => (
+                            <SelectItem key={course} value={course}>
+                              {course}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </FormField>
+                    <FormField
+                      id='yearOfStudy'
+                      label='Year of study'
+                      error={errors.yearOfStudy}
+                    >
+                      <Select
+                        name='yearOfStudy'
+                        value={data.yearOfStudy}
+                        onValueChange={(value) => updateField('yearOfStudy', value)}
+                      >
+                        <SelectTrigger
+                          id='yearOfStudy'
+                          {...getErrorProps('yearOfStudy', errors.yearOfStudy)}
+                        >
+                          <SelectValue placeholder='Choose an academic year' />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {yearsOfStudy.map((year) => (
+                            <SelectItem key={year} value={year}>
+                              {year}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </FormField>
+                  </div>
+                ) : null}
+
+                {isReviewStep ? (
+                  <div className='grid gap-3'>
+                    <ReviewSection
+                      title='Basic information'
+                      icon={UserRound}
+                      isEditDisabled={isLocked}
+                      onEdit={() => handleEditStep('basic')}
+                    >
+                      <ReviewItem label='First name' value={data.firstName} />
+                      <ReviewItem label='Last name' value={data.lastName} />
+                      <ReviewItem
+                        label='Date of birth'
+                        value={formatDate(data.dateOfBirth)}
+                      />
+                    </ReviewSection>
+                    <ReviewSection
+                      title='Contact details'
+                      icon={Mail}
+                      isEditDisabled={isLocked}
+                      onEdit={() => handleEditStep('contact')}
+                    >
+                      <ReviewItem
+                        label='Email address'
+                        value={data.email}
+                      />
+                      <ReviewItem label='Phone number' value={data.phone} />
+                    </ReviewSection>
+                    <ReviewSection
+                      title='Education'
+                      icon={GraduationCap}
+                      isEditDisabled={isLocked}
+                      onEdit={() => handleEditStep('education')}
+                    >
+                      <ReviewItem label='Class' value={data.studyClass} />
+                      <ReviewItem label='Year of study' value={data.yearOfStudy} />
+                      <ReviewItem
+                        label='Course'
+                        value={data.course}
+                        className='sm:col-span-2'
+                      />
+                    </ReviewSection>
+                  </div>
+                ) : null}
+
+                {submissionError ? (
+                  <div role='alert' className='flex gap-3 border border-destructive/30 bg-destructive/5 p-4 text-sm'>
+                    <CircleAlert size={18} className='mt-0.5 shrink-0 text-destructive' />
+                    <div>
+                      <p className='font-semibold'>We couldn&apos;t submit your application</p>
+                      <p className='mt-1 text-muted-foreground'>{submissionError}</p>
+                    </div>
+                  </div>
+                ) : null}
+
+                <div className='flex flex-wrap items-center justify-end gap-3 border-t border-border pt-5'>
+                  {stepIndex > 0 ? (
+                    <Button
+                      type='button'
+                      variant='ghost'
+                      className='mr-auto px-3'
+                      size='lg'
+                      onClick={handleBack}
+                      disabled={isLocked}
+                    >
+                      <ArrowLeft size={18} /> Back
+                    </Button>
+                  ) : null}
+                  <Button
+                    type='submit'
+                    size='lg'
+                    className='bg-[#104366] px-5 text-white hover:bg-[#e2a54d] hover:text-[#091f36]'
+                    disabled={isLocked}
+                  >
+                    {isReviewStep ? (
+                      isSubmitting ? (
+                        'Submitting...'
+                      ) : (
+                        <>
+                          Submit application <ArrowRight size={18} />
+                        </>
+                      )
+                    ) : (
+                      <>
+                        {isReturningToReview ? 'Back to review' : 'Continue'}{' '}
+                        <ArrowRight size={18} />
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </form>
+              {stepIndex === 0 ? (
+                <p className='mt-6 text-center text-sm text-muted-foreground'>
+                  Already have an account?{' '}
+                  <Link
+                    href='/auth/signin'
+                    className='font-bold text-accent hover:underline'
+                  >
+                    Sign in
+                  </Link>
+                </p>
+              ) : null}
+            </AuthCard>
+          </motion.div>
+        )}
+      </div>
     </div>
   );
 }
 
-function StepProgress({ currentIndex }: { currentIndex: number }) {
+function StepProgress({ currentIndex, isSubmitted }: { currentIndex: number; isSubmitted: boolean }) {
   return (
-    <div className='mb-5'>
-      <div className='flex items-center justify-between gap-3 text-sm font-semibold'>
-        <p className='text-sidebar-foreground'>Create your account</p>
-        <p className='text-sidebar-foreground/70' aria-live='polite'>
-          Step {currentIndex + 1} of {STEPS.length}
-        </p>
-      </div>
-      <div className='mt-3 flex gap-1.5' aria-hidden='true'>
-        {STEPS.map((step, index) => (
-          <span
-            key={step.id}
-            className={cn(
-              'h-1.5 flex-1 rounded-full transition-colors duration-300',
-              index <= currentIndex
-                ? 'bg-sidebar-primary'
-                : 'bg-sidebar-primary/20',
-            )}
-          />
-        ))}
-      </div>
-    </div>
+    <nav aria-label='Registration progress'>
+      <ol className='grid grid-cols-4 gap-2 sm:gap-4'>
+        {STEPS.map((step, index) => {
+          const complete = isSubmitted || index < currentIndex;
+          const active = !isSubmitted && index === currentIndex;
+          const Icon = STEP_ICONS[index];
+
+          return (
+            <li
+              key={step.id}
+              aria-current={active ? 'step' : undefined}
+              className={cn(
+                'relative flex min-w-0 flex-col items-start gap-2 sm:gap-3',
+                index < STEPS.length - 1 && 'after:absolute after:top-4 after:right-0 after:left-10 after:h-px after:bg-border sm:after:top-5 sm:after:left-12',
+                complete && 'after:bg-accent',
+              )}
+            >
+              <span className={cn(
+                'grid size-8 shrink-0 place-items-center rounded-full border sm:size-10',
+                complete && 'border-accent bg-accent text-accent-foreground',
+                active && 'border-primary bg-primary text-primary-foreground ring-2 ring-primary/45 ring-offset-2 ring-offset-secondary',
+                !active && !complete && 'border-border bg-card text-muted-foreground',
+              )}>
+                {complete ? <Check size={16} aria-hidden /> : <Icon size={16} aria-hidden />}
+              </span>
+                <p className={cn('text-xs font-semibold leading-tight sm:text-sm', !complete && !active && 'text-muted-foreground')}>
+                  {step.eyebrow}
+                </p>
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
   );
 }
 
@@ -605,7 +640,7 @@ function FormField({
   children: ReactNode;
 }) {
   return (
-    <div className='space-y-2'>
+    <div className='min-w-0 space-y-2'>
       <Label htmlFor={id}>{label}</Label>
       {children}
       <FieldError id={`${id}-error`} message={error} />
@@ -672,9 +707,9 @@ function DateOfBirthField({
             disabled={disabled}
             {...getErrorProps('dateOfBirth', error)}
             className={cn(
-              'h-10 w-full justify-between rounded-none border border-transparent border-b-input px-0 py-1 text-base font-normal normal-case tracking-normal hover:bg-transparent focus-visible:border-b-ring md:text-sm',
+              'h-11 w-full justify-start border border-input px-3 text-base font-normal normal-case tracking-normal hover:bg-muted focus-visible:border-ring md:text-sm',
               !value && 'font-semibold text-muted-foreground',
-              error && 'border-b-destructive',
+              error && 'border-destructive',
             )}
           >
             <span className='flex items-center gap-2'>
@@ -706,24 +741,26 @@ function DateOfBirthField({
 
 function ReviewSection({
   title,
+  icon: Icon,
   isEditDisabled,
   onEdit,
   children,
 }: {
   title: string;
+  icon: typeof UserRound;
   isEditDisabled: boolean;
   onEdit: () => void;
   children: ReactNode;
 }) {
   return (
-    <section className="border-t border-border p-4 first:border-t-0 sm:p-5">
+    <section className="min-w-0 rounded-[0.85rem] border border-border bg-linear-to-br from-muted/45 to-card p-4 sm:px-5">
       <div className='flex items-center justify-between gap-3'>
-        <h2 className='text-sm font-bold text-foreground'>{title}</h2>
+        <h2 className='flex items-center gap-2 text-base font-semibold text-foreground'><span className='grid size-8 shrink-0 place-items-center rounded-[0.6rem] bg-[#104366]/10 text-[#104366]'><Icon size={16} aria-hidden /></span>{title}</h2>
         <Button
           type='button'
-          variant='ghost'
+          variant='outline'
           size='sm'
-          className='-mr-2 text-accent'
+          className='text-accent'
           aria-label={`Edit ${title.toLowerCase()}`}
           disabled={isEditDisabled}
           onClick={onEdit}
@@ -731,7 +768,7 @@ function ReviewSection({
           <PencilLine size={14} /> Edit
         </Button>
       </div>
-      <dl className='mt-2 grid gap-x-4 gap-y-3 sm:grid-cols-2'>{children}</dl>
+      <dl className='mt-3 grid gap-x-5 gap-y-3 border-t border-border pt-3 sm:grid-cols-2'>{children}</dl>
     </section>
   );
 }
@@ -752,7 +789,7 @@ function ReviewItem({
       <dt className='text-xs font-semibold text-muted-foreground'>{label}</dt>
       <dd
         className={cn(
-          'mt-0.5 wrap-break-word font-bold text-foreground',
+          'mt-0.5 text-sm font-semibold wrap-anywhere text-foreground',
           valueClassName,
         )}
       >

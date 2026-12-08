@@ -21,7 +21,7 @@ export function ErrorState({
   onRetry?: () => void;
 }) {
   return (
-    <div className="border border-border bg-card px-6 py-8" role="alert">
+    <div className="rounded-2xl border border-border bg-card px-6 py-8" role="alert">
       <p className="text-sm text-foreground">{message}</p>
       {onRetry ? (
         <Button className="mt-4" variant="outline" type="button" onClick={onRetry}>
@@ -42,7 +42,7 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="border border-dashed border-border bg-card px-6 py-10 text-center">
+    <div className="rounded-2xl border border-dashed border-border bg-card px-6 py-10 text-center">
       <p className="text-sm font-semibold text-foreground">{title}</p>
       {description ? (
         <p className="mx-auto mt-1 max-w-md text-sm leading-relaxed text-muted-foreground">

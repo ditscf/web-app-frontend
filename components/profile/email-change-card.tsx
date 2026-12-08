@@ -174,23 +174,23 @@ export function EmailChangeCard({ email, onChanged }: EmailChangeCardProps) {
   }
 
   return (
-    <Card className={cn('p-6', dashboardCardClassName)}>
+    <Card className={cn('min-w-0 gap-0 p-5 sm:p-6', dashboardCardClassName)}>
       <div>
-        <div className='flex items-start justify-between gap-3'>
+        <div className='flex flex-wrap items-center justify-between gap-3'>
           <div className='flex items-start gap-3'>
-            <div className='flex size-10 shrink-0 items-center justify-center bg-accent/10 text-accent'>
+            <div className='flex size-10 shrink-0 items-center justify-center rounded-[0.7rem] bg-accent/10 text-accent'>
               <Mail size={20} aria-hidden />
             </div>
             <h2 className='pt-2 text-lg font-bold text-foreground'>
-              Email address
+              Sign-in email
             </h2>
           </div>
           {state.step === 'idle' ? (
             <Button
               type='button'
-              variant='ghost'
+              variant='outline'
               size='sm'
-              className='shrink-0 normal-case tracking-normal text-primary'
+              className='shrink-0 normal-case tracking-normal text-accent'
               onClick={handleStart}
             >
               <PencilLine size={14} aria-hidden='true' /> Change email
@@ -199,12 +199,12 @@ export function EmailChangeCard({ email, onChanged }: EmailChangeCardProps) {
         </div>
 
         {state.step === 'idle' ? (
-          <div className='mt-5 border border-border bg-muted/40 p-4'>
+          <div className='mt-5 border-t border-border pt-4'>
             <p className='break-all text-sm font-semibold text-foreground'>
               {email}
             </p>
             <p className='mt-1 text-sm text-muted-foreground'>
-              You sign in with this email.
+              Sign-in codes are sent to this address.
             </p>
           </div>
         ) : null}

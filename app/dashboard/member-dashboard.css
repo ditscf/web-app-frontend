@@ -1,0 +1,179 @@
+body:has(.member-dashboard) {
+  --member-blue: #104366;
+  --member-gold: #e2a54d;
+  --accent: var(--member-blue);
+  --accent-foreground: #ffffff;
+}
+
+.member-dashboard {
+  --primary: var(--member-gold);
+  --primary-foreground: var(--member-blue);
+  --ring: var(--member-blue);
+  background: var(--background);
+}
+
+body:has(.member-dashboard) :is([data-sidebar="sidebar"], [data-slot="sidebar-container"]) {
+  --sidebar: #091f36;
+  --sidebar-foreground: #eff5fb;
+  --sidebar-accent: #183950;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #284058;
+  --sidebar-ring: var(--member-gold);
+  color: var(--sidebar-foreground);
+}
+
+body:has(.member-dashboard) [data-slot="sidebar-menu-button"] {
+  border-radius: 0.625rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  body:has(.member-dashboard) [data-slot="sidebar-menu-button"] {
+    transition: background-color 180ms ease-in-out, color 180ms ease-in-out, box-shadow 180ms ease-in-out, width 180ms ease-in-out, height 180ms ease-in-out, padding 180ms ease-in-out;
+  }
+}
+
+body:has(.member-dashboard) [data-slot="sidebar-menu-button"][data-active="true"] {
+  background: transparent;
+  color: var(--sidebar-foreground);
+}
+
+body:has(.member-dashboard) [data-slot="sidebar-menu-button"]:hover {
+  background: var(--member-gold);
+  color: #091f36;
+}
+
+body:has(.member-dashboard) [data-slot="sidebar-group-label"] {
+  color: #b8cadb;
+}
+
+.member-dashboard [data-slot="sidebar-trigger"] {
+  border-radius: 0.5rem;
+}
+
+.member-dashboard :is(h1, h2, h3, h4, h5, h6, [data-slot='card-title']) {
+  font-family: var(--font-heading), sans-serif;
+}
+
+body:has(.member-dashboard[data-theme="dark"]) {
+  color-scheme: dark;
+  --background: #0d1722;
+  --foreground: #f3f7fb;
+  --card: #182737;
+  --card-foreground: #f3f7fb;
+  --popover: #223449;
+  --popover-foreground: #f3f7fb;
+  --secondary: #233649;
+  --secondary-foreground: #f3f7fb;
+  --muted: #233649;
+  --muted-foreground: #c1cfdf;
+  --accent: #a3d4f5;
+  --accent-foreground: #101a24;
+  --border: #3b5065;
+  --input: #647a91;
+  --ring: var(--member-gold);
+}
+
+.member-dashboard[data-theme="dark"] {
+  --ring: var(--member-gold);
+}
+
+.member-dashboard[data-theme="dark"] [data-member-credential] {
+  border-color: #3e6b8b;
+}
+
+
+.dashboard-shell :is(h1, h2, h3, [data-slot="card-title"]) {
+  font-family: var(--font-heading), sans-serif;
+}
+
+.dashboard-shell [data-slot="card"] {
+  border-radius: 1.25rem;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--foreground) 5%, transparent);
+}
+
+.dashboard-shell :is([data-slot="button"], [data-slot="sidebar-menu-button"], [data-slot="input"], [data-slot="select-trigger"], [data-slot="textarea"]) {
+  border-radius: 0.5rem;
+}
+
+body:has(.dashboard-shell) :is([data-slot="alert-dialog-content"], [data-slot="dropdown-menu-content"], [data-slot="select-content"], [data-slot="popover-content"]) {
+  border-radius: 0.875rem;
+}
+
+.dashboard-shell [data-slot="sidebar-inset"] > header {
+  background: color-mix(in srgb, var(--card) 95%, transparent);
+  backdrop-filter: blur(10px);
+}
+
+/* Echo the two list icon colors in the upper corners of their panels. */
+.member-home-panel {
+  --panel-tint: var(--accent);
+  background-image: radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--panel-tint) 9%, transparent), transparent 58%);
+}
+
+.member-home-panel + .member-home-panel {
+  --panel-tint: var(--member-gold);
+}
+
+.member-home-panel:focus-within {
+  border-color: color-mix(in srgb, var(--panel-tint) 50%, var(--border));
+}
+
+@keyframes member-home-arrive {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .member-home { --home-ease: cubic-bezier(.2, .75, .25, 1); }
+
+  .member-home > header,
+  .member-home [data-member-credential],
+  .member-home-panel {
+    animation: member-home-arrive 420ms var(--home-ease) backwards;
+  }
+
+  .member-home [data-member-credential] { animation-delay: 45ms; }
+  .member-home-panel { animation-delay: 90ms; }
+  .member-home-panel + .member-home-panel { animation-delay: 135ms; }
+
+  .member-home a, .member-home-panel li {
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+
+  .member-home-panel {
+    transition: border-color 220ms ease, box-shadow 220ms ease;
+  }
+
+  .member-home a > svg:last-child { transition: transform 200ms var(--home-ease); }
+  .member-home a:focus-visible > svg:last-child { transform: translateX(3px); }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .member-home-panel:hover {
+    border-color: color-mix(in srgb, var(--panel-tint) 36%, var(--border));
+    box-shadow: 0 6px 20px -8px color-mix(in srgb, var(--foreground) 18%, transparent);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .member-home a:hover > svg:last-child { transform: translateX(3px); }
+}
+
+
+/* Keep dashboard text compact, including menus and dialogs rendered in portals. */
+body:has(.dashboard-shell) {
+  --radius: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.9375rem;
+  --text-lg: 1rem;
+  --text-xl: 1.125rem;
+  --text-2xl: 1.3125rem;
+  --text-3xl: 1.625rem;
+  --text-4xl: 1.875rem;
+  --text-5xl: 2.25rem;
+  font-size: var(--text-base);
+}
+
+.dashboard-shell [data-slot="badge"] {
+  border-radius: 0.375rem;
+}

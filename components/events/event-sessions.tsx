@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { SessionAttendanceRoll } from '@/components/events/session-attendance-roll';
 import { Button } from '@/components/ui/button';
+import { Clock3 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -171,11 +172,13 @@ export function EventSessions({
           ) : null}
 
           {!isLoading && !loadError && sessions.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              {canMutate
-                ? 'No sessions yet. Add the first activity for this event.'
-                : 'No sessions are listed for this event yet.'}
-            </p>
+            <div className="flex min-h-44 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border px-4 py-6 text-center">
+              <span className="mb-1 grid size-11 place-items-center rounded-xl bg-muted text-foreground"><Clock3 className="size-5" aria-hidden /></span>
+              <p className="font-semibold">No sessions yet</p>
+              <p className="text-sm text-muted-foreground">
+                {canMutate ? 'Add the first activity for this event.' : 'No sessions are listed for this event yet.'}
+              </p>
+            </div>
           ) : null}
 
           {sessions.length > 0 ? (
