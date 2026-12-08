@@ -14,13 +14,13 @@ export function PageHeader({
   leading?: ReactNode;
 }) {
   return (
-    <header className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-6">
-      {leading}
+    <header className="grid min-w-0 gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+      {leading && <div className="sm:col-span-2">{leading}</div>}
       <div className="min-w-0 flex-1">
         {eyebrow ? (
           <p className="text-xs font-semibold tracking-widest text-accent uppercase">{eyebrow}</p>
         ) : null}
-        <h1 className="mt-2 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
           {title}
         </h1>
         {description ? (
@@ -29,7 +29,7 @@ export function PageHeader({
           </div>
         ) : null}
       </div>
-      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+      {actions ? <div className="flex flex-wrap items-center gap-2 sm:justify-end">{actions}</div> : null}
     </header>
   );
 }

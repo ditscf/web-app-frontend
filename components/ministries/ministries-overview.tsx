@@ -1,8 +1,9 @@
 'use client';
 
-import { CalendarDays, Crown, UserRound, UsersRound } from 'lucide-react';
+import { Activity, BookOpen, CalendarDays, Camera, Crown, Megaphone, Mic, Music, UserRound, UsersRound } from 'lucide-react';
+import Image from 'next/image';
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import {
   useCurrentActor,
@@ -43,6 +44,15 @@ type LeadersState =
 
 const sinceFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' });
 
+const ministryStyles = new Map<string, { icon: typeof UsersRound; color: string; photo: string }>([
+  ['Dancers', { icon: Activity, color: '#0c203b', photo: '/ministry-dancers.webp' }],
+  ['Evangelists', { icon: Megaphone, color: '#214ac1', photo: '/ministry-evangelists.webp' }],
+  ['Instrumentalists', { icon: Music, color: '#10695d', photo: '/ministry-instrumentalists.webp' }],
+  ['Media Team', { icon: Camera, color: '#78305e', photo: '/ministry-media.webp' }],
+  ['Praise Team', { icon: Mic, color: '#a54c0a', photo: '/ministry-praise.webp' }],
+  ['Teachers of the Word', { icon: BookOpen, color: '#344e88', photo: '/ministry-teachers.webp' }],
+]);
+
 function SummaryStat({
   icon: Icon,
   label,
@@ -52,22 +62,18 @@ function SummaryStat({
   icon: typeof UsersRound;
   label: string;
   value: string;
-  hint?: string;
+  hint: string;
 }) {
   return (
     <Card className={cn('p-5', dashboardCardClassName)}>
-      <div className="flex gap-4">
-        <div className="flex size-10 shrink-0 items-center justify-center bg-accent/10 text-accent">
+      <div className="flex items-center gap-3">
+        <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent">
           <Icon size={20} aria-hidden />
         </div>
         <div className="min-w-0">
-          <p className="text-xs font-semibold tracking-widest text-muted-foreground uppercase">
-            {label}
-          </p>
-          <p className="mt-1 truncate text-lg font-bold text-foreground">{value}</p>
-          {hint ? (
-            <p className="mt-0.5 text-sm text-muted-foreground">{hint}</p>
-          ) : null}
+          <p className="text-2xl leading-tight font-bold tabular-nums text-foreground">{value}</p>
+          <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{label}</p>
+          <p className="mt-0.5 text-sm text-muted-foreground">{hint}</p>
         </div>
       </div>
     </Card>
@@ -76,11 +82,9 @@ function SummaryStat({
 
 function MinistryCardSkeleton() {
   return (
-    <Card className={cn('h-full p-5', dashboardCardClassName)}>
-      <div className="mb-3 h-0.5 w-10 animate-pulse bg-muted" />
-      <div className="h-5 w-2/3 animate-pulse bg-muted" />
-      <div className="mt-3 h-4 w-full animate-pulse bg-muted" />
-      <div className="mt-2 h-4 w-4/5 animate-pulse bg-muted" />
+    <Card className={cn('h-full gap-0 overflow-hidden p-0', dashboardCardClassName)}>
+      <div className="aspect-[2.4] bg-muted motion-safe:animate-pulse" />
+      <div className="m-5 h-4 w-2/3 bg-muted motion-safe:animate-pulse" />
     </Card>
   );
 }
@@ -172,14 +176,7 @@ export function MinistriesOverview() {
     leadersState.status === 'ready' ? leadersState.data.operativeYear : null;
   const yearIsOpen = operativeYear?.status === 'OPEN';
 
-  const leaderCounts = useMemo(() => {
-    const withLeader = ministries.filter((item) => item.leader !== null).length;
-    return {
-      total: ministries.length,
-      withLeader,
-      withoutLeader: ministries.length - withLeader,
-    };
-  }, [ministries]);
+  const withLeader = ministries.filter((item) => item.leader !== null).length;
 
   function reloadLeaders() {
     setLoadAttempt((attempt) => attempt + 1);
@@ -238,32 +235,9 @@ export function MinistriesOverview() {
 
       {leadersState.status === 'ready' && ministries.length > 0 ? (
         <div className="grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <SummaryStat
-            icon={UsersRound}
-            label="Ministries"
-            value={String(leaderCounts.total)}
-            hint="Teams across the fellowship"
-          />
-          <SummaryStat
-            icon={Crown}
-            label="With a leader"
-            value={String(leaderCounts.withLeader)}
-            hint={
-              leaderCounts.withLeader === 1
-                ? '1 ministry is led this year'
-                : `${leaderCounts.withLeader} ministries are led this year`
-            }
-          />
-          <SummaryStat
-            icon={UserRound}
-            label="Needs a leader"
-            value={String(leaderCounts.withoutLeader)}
-            hint={
-              yearIsOpen
-                ? 'Appoint when the year is open'
-                : 'Appointments resume when the year opens'
-            }
-          />
+          <SummaryStat icon={UsersRound} label="Ministries" value={String(ministries.length)} hint="Teams across the fellowship" />
+          <SummaryStat icon={Crown} label="With a leader" value={String(withLeader)} hint={withLeader === 1 ? '1 ministry is led this year' : `${withLeader} ministries are led this year`} />
+          <SummaryStat icon={UserRound} label="Needs a leader" value={String(ministries.length - withLeader)} hint={yearIsOpen ? 'Appoint when the year is open' : 'Appointments resume when the year opens'} />
         </div>
       ) : null}
 
@@ -309,23 +283,25 @@ export function MinistriesOverview() {
                   ownMinistryIds,
                 );
                 const hasLeader = item.leader !== null;
+                const { icon: MinistryIcon, color, photo } = ministryStyles.get(item.ministry.name) ?? { icon: UsersRound, color: '#104366', photo: '/event-album-cover.jpg' };
 
                 return (
                   <li key={item.ministry.id}>
                     <Card
                       className={cn(
-                        'flex h-full flex-col p-5',
+                        'group flex h-full flex-col gap-0 overflow-hidden p-0',
                         dashboardCardClassName,
-                        !hasLeader && yearIsOpen && 'border-warning/40',
                       )}
                     >
-                      <div className="flex flex-1 flex-col">
-                        <div className="flex items-start justify-between gap-2">
-                          <h3 className="text-base font-bold text-foreground">
+                        <div style={{ backgroundColor: color }} className="relative isolate flex min-h-32 overflow-hidden flex-col items-start justify-between gap-5 p-4 text-white">
+                          <Image src={photo} alt="" fill sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" className="-z-20 object-cover object-[center_40%]" />
+                          <span aria-hidden className="absolute inset-0 -z-10" style={{ background: `linear-gradient(110deg, ${color}dd, ${color}30), linear-gradient(to top, #061320d9, transparent 75%)` }} />
+                          <span className="grid size-9 place-items-center rounded-lg bg-white/20"><MinistryIcon size={19} aria-hidden /></span>
+                          <h3 className="relative text-lg leading-tight font-semibold tracking-tight text-white">
                             {canOpenMembers ? (
                               <Link
                                 href={`/dashboard/ministries/${item.ministry.id}`}
-                                className="hover:text-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
+                                className="underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
                               >
                                 {item.ministry.name}
                               </Link>
@@ -333,13 +309,10 @@ export function MinistriesOverview() {
                               item.ministry.name
                             )}
                           </h3>
-                          {!hasLeader && yearIsOpen ? (
-                            <StatusBadge tone="warning">Vacant</StatusBadge>
-                          ) : null}
                         </div>
-
+                      <div className="flex flex-1 flex-col gap-3 px-5 py-4">
                         {hasLeader && item.leader ? (
-                          <div className="mt-3 space-y-1 text-sm text-muted-foreground">
+                          <div className="space-y-1 text-sm text-muted-foreground">
                             <p>
                               Led by{' '}
                               <span className="font-semibold text-foreground">
@@ -352,12 +325,13 @@ export function MinistriesOverview() {
                             </p>
                           </div>
                         ) : (
-                          <p className="mt-3 text-sm text-muted-foreground">
-                            No leader appointed for this year yet.
-                          </p>
+                          <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                            {!hasLeader && yearIsOpen && <StatusBadge tone="warning">Vacant</StatusBadge>}
+                            <span>No leader appointed.</span>
+                          </div>
                         )}
 
-                        <div className="mt-4 flex flex-wrap items-center gap-2 pt-2">
+                        {(canOpenMembers || (canAppoint && operativeYear && yearIsOpen)) && <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-border pt-3">
                           {canOpenMembers ? (
                             <Button
                               asChild
@@ -370,6 +344,7 @@ export function MinistriesOverview() {
                               </Link>
                             </Button>
                           ) : null}
+                          {ownMinistryIds.has(item.ministry.id) && <StatusBadge tone="success">Your ministry</StatusBadge>}
                           {canAppoint && operativeYear && yearIsOpen ? (
                             <Button
                               type="button"
@@ -381,7 +356,7 @@ export function MinistriesOverview() {
                               {hasLeader ? 'Replace leader' : 'Appoint leader'}
                             </Button>
                           ) : null}
-                        </div>
+                        </div>}
                       </div>
                     </Card>
                   </li>

@@ -292,3 +292,8 @@ function leadsMinistry(actor: ActorProfile, ministryId: string): boolean {
 function leadsAMinistry(actor: ActorProfile): boolean {
   return actor.responsibilities.ministryLeadership !== null;
 }
+
+export function hasLeadershipResponsibilities(actor: ActorProfile): boolean {
+  const { offices, ministryLeadership, eventRoles, isGraduationChairman } = actor.responsibilities;
+  return offices.length > 0 || ministryLeadership !== null || eventRoles.length > 0 || isGraduationChairman;
+}

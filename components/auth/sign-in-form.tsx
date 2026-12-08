@@ -1,7 +1,9 @@
 'use client';
 
+import { useGreeting } from '@/hooks/use-greeting';
+
 import { ArrowLeft, ArrowRight } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { signIn } from 'next-auth/react';
@@ -22,7 +24,8 @@ import { LOGIN_CODE_LENGTH, loginCodeSchema, loginEmailSchema } from '@/lib/vali
 
 const CODE_INPUT_ID = 'verification-code';
 const OTP_SLOT_CLASS =
-  'size-11 border border-input bg-card text-base font-semibold shadow-xs data-[active=true]:border-ring data-[active=true]:ring-2 data-[active=true]:ring-ring/30 aria-invalid:border-destructive';
+  'size-8 rounded-[0.5rem] border border-input bg-muted/40 text-base font-semibold sm:size-10 data-[active=true]:border-ring data-[active=true]:ring-2 data-[active=true]:ring-ring/30 aria-invalid:border-destructive';
+const submitClass = 'w-full rounded-[0.7rem] bg-[#104366] text-white normal-case tracking-normal transition-colors hover:bg-[#e2a54d] hover:text-[#091f36]';
 const SESSION_NOT_KEPT_MESSAGE =
   "Your browser didn't keep the sign-in session. Allow cookies for this site and try again.";
 const FRONTEND_SESSION_ERROR_MESSAGE = "We couldn't finish signing you in. Please try again.";
@@ -58,7 +61,9 @@ async function completeSignIn(email: string, code: string): Promise<SignInResult
 }
 
 export function SignInForm() {
+  const greeting = useGreeting();
   const router = useRouter();
+  const reduceMotion = useReducedMotion();
   const [step, setStep] = useState<SignInStep>('email');
   const [email, setEmail] = useState('');
   const [emailError, setEmailError] = useState<string | null>(null);
@@ -123,7 +128,7 @@ export function SignInForm() {
       return;
     }
 
-    toast.success('Signed in successfully', { description: 'Welcome back to DITSCF.' });
+    toast.success('Signed in successfully');
     router.replace(isOnboardingRequired(result.actor) ? ONBOARDING_PATH : DASHBOARD_HOME_PATH);
   }
 
@@ -155,16 +160,17 @@ export function SignInForm() {
   return (
     <motion.div
       key={step}
-      className="w-full max-w-md"
-      initial={{ opacity: 0, y: 16 }}
+      className="w-full min-w-0"
+      initial={reduceMotion ? false : { opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.35 }}
     >
       {step === 'email' ? (
         <AuthCard
-          eyebrow="Member sign in"
-          title="Welcome back."
-          description="Enter the email you registered with and we'll send you a 6-digit verification code."
+          className="border-0 p-0 shadow-none sm:p-0"
+          eyebrow="Member sign-in · Step 1 of 2"
+          title={greeting}
+          description="Enter your registered email to request a 6-digit sign-in code."
         >
           <form noValidate onSubmit={handleEmailSubmit} className="space-y-5">
             <div className="space-y-2">
@@ -182,7 +188,7 @@ export function SignInForm() {
                 aria-invalid={Boolean(emailError)}
                 aria-describedby={emailError ? 'email-error' : undefined}
                 className={cn(
-                  'placeholder:font-semibold placeholder:text-muted-foreground',
+                  'h-12 rounded-[0.7rem] border-input bg-muted/30 px-3 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/25',
                   emailError && 'border-destructive focus:border-destructive',
                 )}
               />
@@ -192,11 +198,11 @@ export function SignInForm() {
                 </p>
               ) : null}
             </div>
-            <Button type="submit" size="lg" className="w-full" disabled={isRequestingCode}>
-              {isRequestingCode ? 'Sending code...' : 'Continue'} <ArrowRight size={18} />
+            <Button type="submit" size="lg" className={submitClass} disabled={isRequestingCode}>
+              {isRequestingCode ? 'Sending code…' : 'Send sign-in code'} <ArrowRight size={18} aria-hidden />
             </Button>
           </form>
-          <p className="mt-6 text-center text-sm text-muted-foreground">
+          <p className="mt-6 border-t border-border pt-4 text-sm text-muted-foreground">
             New to DITSCF?{' '}
             <Link href="/auth/signup" className="font-bold text-accent hover:underline">
               Create an account
@@ -205,12 +211,12 @@ export function SignInForm() {
         </AuthCard>
       ) : (
         <AuthCard
-          eyebrow="Verify your email"
-          title="Check your inbox."
+          className="border-0 p-0 shadow-none sm:p-0"
+          eyebrow="Member sign-in · Step 2 of 2"
+          title="Check your inbox"
           description={
             <>
-              We sent a 6-digit code to <strong className="break-all font-bold text-foreground">{email}</strong>.
-              If that email exists, enter the code sent to it to sign in.
+              If <strong className="wrap-anywhere font-semibold text-foreground">{email}</strong> is registered, you’ll receive a 6-digit code. Enter it below to sign in.
             </>
           }
         >
@@ -240,11 +246,11 @@ export function SignInForm() {
                 </p>
               ) : null}
             </div>
-            <Button type="submit" size="lg" className="w-full" disabled={!canVerify}>
+            <Button type="submit" size="lg" className={submitClass} disabled={!canVerify}>
               {isSigningIn ? 'Signing in...' : 'Verify and sign in'} <ArrowRight size={18} />
             </Button>
           </form>
-          <div className="mt-6 flex items-center justify-between gap-3 border-t border-border pt-4 text-xs sm:text-sm">
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4 text-xs sm:text-sm">
             <Button
               type="button"
               variant="ghost"

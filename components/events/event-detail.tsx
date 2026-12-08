@@ -13,8 +13,7 @@ import {
   dashboardCardClassName,
 } from '@/components/dashboard/dashboard-page';
 import { NoAccess } from '@/components/dashboard/no-access';
-import { PageHeader } from '@/components/dashboard/page-header';
-import { StatusBadge, type StatusTone } from '@/components/dashboard/status-badge';
+import { ArrowLeft, CalendarDays, MapPin, UserRound } from 'lucide-react';
 import { AppointCommitteeDialog } from '@/components/events/appoint-committee-dialog';
 import { EventContributionsPanel } from '@/components/events/event-contributions';
 import { EventSessions } from '@/components/events/event-sessions';
@@ -76,12 +75,6 @@ const COMMITTEE_ROLES: EventRole[] = [
 
 interface EventDetailProps {
   eventId: string;
-}
-
-function eventStatusTone(status: EventSummary['status']): StatusTone {
-  if (status === 'ACTIVE') return 'success';
-  if (status === 'CLOSED') return 'warning';
-  return 'neutral';
 }
 
 export function EventDetail({ eventId }: EventDetailProps) {
@@ -396,26 +389,20 @@ export function EventDetail({ eventId }: EventDetailProps) {
 
   return (
     <DashboardPage>
-      <PageHeader
-        eyebrow="Event"
-        title={summary.name}
-        description={
-          <>
-            <Link href="/dashboard/events" className="font-semibold text-accent hover:underline">
-              Back to events
-            </Link>
-            <span className="mt-2 block">{summary.venue ?? 'Venue not set'}</span>
-          </>
-        }
-        actions={
-          <>
-            <StatusBadge tone={eventStatusTone(summary.status)}>
-              {summary.status === 'ACTIVE'
-                ? 'Active'
-                : summary.status === 'CLOSED'
-                  ? 'Closed'
-                  : 'Archived'}
-            </StatusBadge>
+      <header className="space-y-4">
+        <Link href="/dashboard/events" className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground hover:underline">
+          <ArrowLeft className="size-4" aria-hidden /> All events
+        </Link>
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-[#104366] p-5 text-white sm:p-7">
+          <div className="flex min-w-0 items-start gap-4">
+            <span className="hidden rounded-xl bg-white/10 p-3 text-[#e2a54d] sm:block"><CalendarDays aria-hidden /></span>
+            <div className="min-w-0">
+              <h1 className="text-3xl font-bold tracking-tight wrap-anywhere">{summary.name}</h1>
+              <p className="mt-2 flex items-center gap-2 text-sm text-white/90"><MapPin className="size-4 shrink-0" aria-hidden />{summary.venue || 'Venue to be announced'}</p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-[#104366]">{summary.status === 'ACTIVE' ? 'Active' : summary.status === 'CLOSED' ? 'Closed' : 'Archived'}</span>
             {canClose && summary.status === 'ACTIVE' ? (
               <Button type="button" variant="outline" onClick={() => void handleClose()}>
                 Close event
@@ -426,9 +413,9 @@ export function EventDetail({ eventId }: EventDetailProps) {
                 Archive event
               </Button>
             ) : null}
-          </>
-        }
-      />
+          </div>
+        </div>
+      </header>
 
       {canEditDetails ? (
         <Card className={dashboardCardClassName}>
@@ -463,47 +450,54 @@ export function EventDetail({ eventId }: EventDetailProps) {
         </Card>
       ) : null}
 
-      <Card className={dashboardCardClassName}>
-        <CardHeader>
-          <CardTitle className="font-semibold tracking-normal normal-case">Committee</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          {COMMITTEE_ROLES.map((role) => {
-            const holder = holderByRole.get(role);
-            return (
-              <div
-                key={role}
-                className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-3 last:border-0"
-              >
-                <div>
-                  <p className="font-medium">{EVENT_ROLE_LABELS[role]}</p>
-                  <p className="text-sm text-muted-foreground">
-                    {holder
-                      ? `${holder.firstName} ${holder.lastName} · ${holder.fellowshipId}`
-                      : 'Not appointed'}
-                  </p>
+      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+        <Card className={dashboardCardClassName}>
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+            <CardTitle className="font-semibold tracking-normal normal-case">Committee</CardTitle>
+            <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">
+              {COMMITTEE_ROLES.filter((role) => holderByRole.has(role)).length} of {COMMITTEE_ROLES.length} appointed
+            </span>
+          </CardHeader>
+          <CardContent className="grid gap-3">
+            {COMMITTEE_ROLES.map((role) => {
+              const holder = holderByRole.get(role);
+              return (
+                <div
+                  key={role}
+                  className="flex flex-wrap items-center gap-3 rounded-xl border border-border p-3"
+                >
+                  <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full border border-dashed border-muted-foreground/60 text-muted-foreground">
+                    {holder ? <span className="text-sm font-semibold">{holder.firstName.charAt(0)}{holder.lastName.charAt(0)}</span> : <UserRound className="size-4" />}
+                  </span>
+                  <div className="min-w-0 flex-1 wrap-anywhere">
+                    <p className="font-medium">{EVENT_ROLE_LABELS[role]}</p>
+                    <p className="text-sm text-muted-foreground">
+                      {holder
+                        ? `${holder.firstName} ${holder.lastName} · ${holder.fellowshipId}`
+                        : 'Not appointed'}
+                    </p>
+                  </div>
+                  {canAppoint && summary.status === 'ACTIVE' ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setAppointRole(role)}
+                    >
+                      {holder ? 'Replace' : 'Appoint'}
+                    </Button>
+                  ) : null}
                 </div>
-                {canAppoint && summary.status === 'ACTIVE' ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setAppointRole(role)}
-                  >
-                    {holder ? 'Replace' : 'Appoint'}
-                  </Button>
-                ) : null}
-              </div>
-            );
-          })}
-        </CardContent>
-      </Card>
-
-      <EventSessions
-        eventId={eventId}
-        eventStatus={summary.status}
-        canMutate={canMutateAttendance}
-      />
+              );
+            })}
+          </CardContent>
+        </Card>
+        <EventSessions
+          eventId={eventId}
+          eventStatus={summary.status}
+          canMutate={canMutateAttendance}
+        />
+      </div>
 
       <EventContributionsPanel
         eventId={eventId}
