@@ -15,7 +15,7 @@ Consumes backend step 10c. Design authority: backend `docs/design/member-directo
 | Feature | `components/members/member-directory.tsx` |
 | API | `lib/api/members.ts` — `listMembers`, `getMemberSummary` |
 
-Layout: search field, status filter, onboarded filter, three bar charts from `/members/summary`, then a TanStack Table + shadcn UI data table (`components/ui/data-table.tsx`, `components/members/member-directory-table.tsx`) for name + Fellowship ID from `/members/list` with server pagination and sort. Filters apply to both summary and list; changing filters resets to page 1. Direct visits without access show the no-access state.
+Layout: multi-line chart by year and class (`components/members/member-directory-class-chart.tsx`) from `/members/summary` (`byYearAndClass`), then a TanStack Table + shadcn UI data table for name, Fellowship ID, class, and year of study from `/members/list` with server pagination and sort. Search and study-class filter sit in the table toolbar (right). Filters apply to both summary and list; changing filters resets to page 1. Direct visits without access show the no-access state.
 
 ## Charts
 

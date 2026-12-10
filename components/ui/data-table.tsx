@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import {
   flexRender,
   getCoreRowModel,
@@ -13,6 +14,7 @@ import {
 import {
   Table,
   TableBody,
+  TableCaption,
   TableCell,
   TableHead,
   TableHeader,
@@ -33,6 +35,10 @@ interface DataTableProps<TData, TValue> {
   isLoading?: boolean;
   emptyMessage?: string;
   className?: string;
+  /** Visible title bar above column headers. */
+  toolbar?: ReactNode;
+  /** Screen-reader caption for the grid. */
+  caption?: string;
 }
 
 export function DataTable<TData, TValue>({
@@ -48,6 +54,8 @@ export function DataTable<TData, TValue>({
   isLoading = false,
   emptyMessage = 'No results.',
   className,
+  toolbar,
+  caption,
 }: DataTableProps<TData, TValue>) {
   const table = useReactTable({
     data,
@@ -62,13 +70,24 @@ export function DataTable<TData, TValue>({
   });
 
   return (
-    <div className={cn('overflow-hidden rounded-none border border-border', className)}>
+    <div
+      className={cn(
+        'overflow-hidden rounded-none border border-border bg-card',
+        className,
+      )}
+    >
+      {toolbar ? (
+        <div className="border-b border-border px-4 py-3 sm:px-5">{toolbar}</div>
+      ) : null}
       <Table>
-        <TableHeader>
+        {caption ? (
+          <TableCaption className="sr-only">{caption}</TableCaption>
+        ) : null}
+        <TableHeader className="bg-muted/40 [&_tr]:border-b">
           {table.getHeaderGroups().map((headerGroup) => (
-            <TableRow key={headerGroup.id}>
+            <TableRow key={headerGroup.id} className="hover:bg-transparent">
               {headerGroup.headers.map((header) => (
-                <TableHead key={header.id}>
+                <TableHead key={header.id} className="h-11">
                   {header.isPlaceholder
                     ? null
                     : flexRender(header.column.columnDef.header, header.getContext())}
@@ -79,9 +98,12 @@ export function DataTable<TData, TValue>({
         </TableHeader>
         <TableBody>
           {isLoading ? (
-            <TableRow>
-              <TableCell colSpan={columns.length} className="h-24 text-center text-muted-foreground">
-                Loading…
+            <TableRow className="hover:bg-transparent">
+              <TableCell
+                colSpan={columns.length}
+                className="h-28 text-center text-sm text-muted-foreground"
+              >
+                Loading members…
               </TableCell>
             </TableRow>
           ) : table.getRowModel().rows.length > 0 ? (
@@ -95,8 +117,11 @@ export function DataTable<TData, TValue>({
               </TableRow>
             ))
           ) : (
-            <TableRow>
-              <TableCell colSpan={columns.length} className="h-24 text-center text-muted-foreground">
+            <TableRow className="hover:bg-transparent">
+              <TableCell
+                colSpan={columns.length}
+                className="h-28 text-center text-sm text-muted-foreground"
+              >
                 {emptyMessage}
               </TableCell>
             </TableRow>

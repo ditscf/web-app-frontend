@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { Plus } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { useCurrentActor } from '@/components/auth/current-actor-provider';
 import { ErrorState, LoadingState } from '@/components/dashboard/async-state';
@@ -10,10 +11,25 @@ import {
 } from '@/components/dashboard/dashboard-page';
 import { NoAccess } from '@/components/dashboard/no-access';
 import { PageHeader } from '@/components/dashboard/page-header';
+import { OfferingsDailyChart } from '@/components/offerings/offerings-daily-chart';
+import {
+  OfferingUpsertDialog,
+  type OfferingUpsertInitialValues,
+} from '@/components/offerings/offering-upsert-dialog';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+} from '@/components/ui/pagination';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,9 +41,10 @@ import {
 } from '@/components/ui/alert-dialog';
 import { getUserFacingMessage, toApiError } from '@/lib/api/errors';
 import {
+  getOfferingsSeries,
   listOfferings,
   removeOffering,
-  upsertOffering,
+  type OfferingSeriesPoint,
   type OfferingView,
 } from '@/lib/api/offerings';
 import {
@@ -36,8 +53,18 @@ import {
   canViewOfferings,
 } from '@/lib/auth/access';
 
+const DEFAULT_PAGE_SIZE = 20;
+const PAGE_SIZE_OPTIONS = [10, 20, 50, 100] as const;
+
 function formatTzs(amount: number): string {
   return `${amount.toLocaleString('en-TZ')} TZS`;
+}
+
+function formatOfferedOn(isoDate: string): string {
+  return new Intl.DateTimeFormat('en-GB', {
+    dateStyle: 'medium',
+    timeZone: 'UTC',
+  }).format(new Date(`${isoDate}T00:00:00Z`));
 }
 
 export function OfferingsPage() {
@@ -51,22 +78,35 @@ export function OfferingsPage() {
   const [offerings, setOfferings] = useState<OfferingView[]>([]);
   const [totalTzs, setTotalTzs] = useState(0);
   const [yearLabel, setYearLabel] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isForbidden, setIsForbidden] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
-  const [offeredOn, setOfferedOn] = useState('');
-  const [amountDraft, setAmountDraft] = useState('');
-  const [isSaving, setIsSaving] = useState(false);
+  const [seriesPoints, setSeriesPoints] = useState<OfferingSeriesPoint[]>([]);
+  const [isSeriesLoading, setIsSeriesLoading] = useState(true);
   const [removeTarget, setRemoveTarget] = useState<OfferingView | null>(null);
+  const [upsertOpen, setUpsertOpen] = useState(false);
+  const [upsertMode, setUpsertMode] = useState<'add' | 'edit'>('add');
+  const [upsertInitial, setUpsertInitial] = useState<
+    OfferingUpsertInitialValues | undefined
+  >(undefined);
 
-  const reload = useCallback(async () => {
+  const reloadList = useCallback(async () => {
     setIsLoading(true);
     setLoadError(null);
     try {
-      const data = await listOfferings();
+      const data = await listOfferings({ page, pageSize });
       setOfferings(data.offerings);
       setTotalTzs(data.totalTzs);
       setYearLabel(data.operativeYear.label);
+      setTotal(data.total);
+      setTotalPages(data.totalPages);
+      if (data.totalPages > 0 && page > data.totalPages) {
+        setPage(data.totalPages);
+      }
     } catch (error) {
       const apiError = toApiError(error);
       if (apiError.kind === 'unauthenticated') return;
@@ -78,12 +118,42 @@ export function OfferingsPage() {
     } finally {
       setIsLoading(false);
     }
+  }, [page, pageSize]);
+
+  const reloadSeries = useCallback(async () => {
+    setIsSeriesLoading(true);
+    try {
+      const data = await getOfferingsSeries();
+      setSeriesPoints(data.points);
+      setYearLabel((current) => current ?? data.operativeYear.label);
+    } catch (error) {
+      const apiError = toApiError(error);
+      if (apiError.kind === 'unauthenticated') return;
+      if (apiError.kind === 'forbidden') {
+        setIsForbidden(true);
+        return;
+      }
+      toast.error("We couldn't load the chart", {
+        description: getUserFacingMessage(error),
+      });
+    } finally {
+      setIsSeriesLoading(false);
+    }
   }, []);
+
+  const refreshOfferings = useCallback(async () => {
+    await Promise.all([reloadList(), reloadSeries()]);
+  }, [reloadList, reloadSeries]);
 
   useEffect(() => {
     if (!canView) return;
-    void reload();
-  }, [canView, reload]);
+    void reloadList();
+  }, [canView, reloadList]);
+
+  useEffect(() => {
+    if (!canView) return;
+    void reloadSeries();
+  }, [canView, reloadSeries]);
 
   if (!canView) {
     return <NoAccess />;
@@ -93,42 +163,13 @@ export function OfferingsPage() {
     return <NoAccess />;
   }
 
-  async function handleSave(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(offeredOn)) {
-      toast.error('Enter the offering date as YYYY-MM-DD.');
-      return;
-    }
-    const amountTzs = Number(amountDraft);
-    if (!Number.isInteger(amountTzs) || amountTzs < 1) {
-      toast.error('Enter a whole TZS amount of at least 1.');
-      return;
-    }
-
-    setIsSaving(true);
-    try {
-      await upsertOffering({ offeredOn, amountTzs });
-      toast.success(`Offering saved for ${offeredOn}`);
-      setAmountDraft('');
-      await reload();
-    } catch (error) {
-      const apiError = toApiError(error);
-      if (apiError.kind === 'unauthenticated') return;
-      toast.error("We couldn't save that offering", {
-        description: getUserFacingMessage(error),
-      });
-    } finally {
-      setIsSaving(false);
-    }
-  }
-
   async function handleRemoveConfirm() {
     if (!removeTarget) return;
     try {
       await removeOffering(removeTarget.id);
       toast.success(`Removed offering for ${removeTarget.offeredOn}`);
       setRemoveTarget(null);
-      await reload();
+      await refreshOfferings();
     } catch (error) {
       const apiError = toApiError(error);
       if (apiError.kind === 'unauthenticated') return;
@@ -138,10 +179,27 @@ export function OfferingsPage() {
     }
   }
 
-  function handleEditRow(row: OfferingView) {
-    setOfferedOn(row.offeredOn);
-    setAmountDraft(String(row.amountTzs));
+  function handleAddOffering() {
+    setUpsertMode('add');
+    setUpsertInitial(undefined);
+    setUpsertOpen(true);
   }
+
+  function handleEditRow(row: OfferingView) {
+    setUpsertMode('edit');
+    setUpsertInitial({ offeredOn: row.offeredOn, amountTzs: row.amountTzs });
+    setUpsertOpen(true);
+  }
+
+  function handlePageSizeChange(nextPageSize: number) {
+    setPageSize(nextPageSize);
+    setPage(1);
+  }
+
+  const rangeStart = total === 0 ? 0 : (page - 1) * pageSize + 1;
+  const rangeEnd = total === 0 ? 0 : Math.min(page * pageSize, total);
+  const canPrevious = page > 1;
+  const canNext = totalPages > 0 && page < totalPages;
 
   return (
     <DashboardPage>
@@ -152,109 +210,156 @@ export function OfferingsPage() {
             ? `Anonymous daily totals for ${yearLabel}.`
             : 'Anonymous daily fellowship offering totals.'
         }
+        actions={
+          canMutate ? (
+            <Button type="button" size="sm" onClick={handleAddOffering}>
+              <Plus size={16} aria-hidden />
+              Add offering
+            </Button>
+          ) : null
+        }
       />
 
-      {isLoading ? (
+      {isLoading && offerings.length === 0 && !loadError ? (
         <LoadingState label="Loading offerings…" />
       ) : loadError ? (
-        <ErrorState message={loadError} onRetry={() => void reload()} />
+        <ErrorState message={loadError} onRetry={() => void refreshOfferings()} />
       ) : (
         <>
-          {canMutate ? (
-            <Card className={dashboardCardClassName}>
-              <CardHeader>
-                <CardTitle className="font-semibold tracking-normal normal-case">
-                  Record offering
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <form
-                  className="grid max-w-md gap-4 sm:grid-cols-2"
-                  onSubmit={handleSave}
-                >
-                  <div className="grid gap-2 sm:col-span-1">
-                    <Label htmlFor="offering-date">Date</Label>
-                    <Input
-                      id="offering-date"
-                      type="date"
-                      value={offeredOn}
-                      onChange={(change) => setOfferedOn(change.target.value)}
-                      disabled={isSaving}
-                    />
-                  </div>
-                  <div className="grid gap-2 sm:col-span-1">
-                    <Label htmlFor="offering-amount">Amount (TZS)</Label>
-                    <Input
-                      id="offering-amount"
-                      inputMode="numeric"
-                      value={amountDraft}
-                      onChange={(change) => setAmountDraft(change.target.value)}
-                      disabled={isSaving}
-                    />
-                  </div>
-                  <Button type="submit" disabled={isSaving} className="w-fit">
-                    {isSaving ? 'Saving…' : 'Save offering'}
-                  </Button>
-                </form>
-              </CardContent>
-            </Card>
-          ) : null}
+          <OfferingsDailyChart
+            points={seriesPoints}
+            isLoading={isSeriesLoading && seriesPoints.length === 0}
+          />
 
           <Card className={dashboardCardClassName}>
-            <CardHeader>
-              <CardTitle className="font-semibold tracking-normal normal-case">
-                Daily totals
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
+          <CardHeader>
+            <CardTitle className="font-semibold tracking-normal normal-case">
+              Daily totals
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              Total recorded: {formatTzs(totalTzs)}
+            </p>
+            {offerings.length === 0 ? (
               <p className="text-sm text-muted-foreground">
-                Total recorded: {formatTzs(totalTzs)}
+                No offerings recorded yet.
               </p>
-              {offerings.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  No offerings recorded yet.
-                </p>
-              ) : (
-                <ul className="divide-y divide-border">
-                  {offerings.map((row) => (
-                    <li
-                      key={row.id}
-                      className="flex flex-wrap items-center justify-between gap-3 py-3"
-                    >
-                      <div>
-                        <p className="font-medium">{row.offeredOn}</p>
-                        <p className="text-sm text-muted-foreground">
-                          {formatTzs(row.amountTzs)}
-                        </p>
+            ) : (
+              <ul className="divide-y divide-border">
+                {offerings.map((row) => (
+                  <li
+                    key={row.id}
+                    className="flex flex-wrap items-center justify-between gap-3 py-3"
+                  >
+                    <div>
+                      <p className="font-medium">{formatOfferedOn(row.offeredOn)}</p>
+                      <p className="text-sm text-muted-foreground">
+                        {formatTzs(row.amountTzs)}
+                      </p>
+                    </div>
+                    {canMutate ? (
+                      <div className="flex gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleEditRow(row)}
+                        >
+                          Edit
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setRemoveTarget(row)}
+                        >
+                          Remove
+                        </Button>
                       </div>
-                      {canMutate ? (
-                        <div className="flex gap-2">
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => handleEditRow(row)}
-                          >
-                            Edit
-                          </Button>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setRemoveTarget(row)}
-                          >
-                            Remove
-                          </Button>
-                        </div>
-                      ) : null}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </CardContent>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {total > 0 ? (
+              <div className="flex flex-col gap-4 border-t border-border pt-4 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-sm text-muted-foreground">
+                  Showing {rangeStart}–{rangeEnd} of {total}
+                </p>
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm whitespace-nowrap text-muted-foreground">
+                      Rows per page
+                    </span>
+                    <Select
+                      value={String(pageSize)}
+                      onValueChange={(value) =>
+                        handlePageSizeChange(Number(value))
+                      }
+                    >
+                      <SelectTrigger
+                        className="h-9 w-[4.5rem]"
+                        aria-label="Rows per page"
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {PAGE_SIZE_OPTIONS.map((size) => (
+                          <SelectItem key={size} value={String(size)}>
+                            {size}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <Pagination className="mx-0 w-auto justify-end">
+                    <PaginationContent>
+                      <PaginationItem>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={!canPrevious || isLoading}
+                          onClick={() => setPage(page - 1)}
+                        >
+                          Previous
+                        </Button>
+                      </PaginationItem>
+                      <PaginationItem>
+                        <span className="px-2 text-sm text-muted-foreground">
+                          Page {totalPages === 0 ? 0 : page} of {totalPages}
+                        </span>
+                      </PaginationItem>
+                      <PaginationItem>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={!canNext || isLoading}
+                          onClick={() => setPage(page + 1)}
+                        >
+                          Next
+                        </Button>
+                      </PaginationItem>
+                    </PaginationContent>
+                  </Pagination>
+                </div>
+              </div>
+            ) : null}
+          </CardContent>
           </Card>
         </>
       )}
+
+      <OfferingUpsertDialog
+        open={upsertOpen}
+        onOpenChange={setUpsertOpen}
+        mode={upsertMode}
+        initialValues={upsertInitial}
+        onSaved={refreshOfferings}
+      />
 
       <AlertDialog
         open={removeTarget !== null}
@@ -266,7 +371,7 @@ export function OfferingsPage() {
           <AlertDialogTitle>Remove offering?</AlertDialogTitle>
           <AlertDialogDescription>
             {removeTarget
-              ? `Remove ${formatTzs(removeTarget.amountTzs)} recorded on ${removeTarget.offeredOn}?`
+              ? `Remove ${formatTzs(removeTarget.amountTzs)} recorded on ${formatOfferedOn(removeTarget.offeredOn)}?`
               : null}
           </AlertDialogDescription>
           <AlertDialogFooter>

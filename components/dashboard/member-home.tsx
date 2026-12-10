@@ -49,7 +49,7 @@ function PanelStatus({ status, empty }: { status: 'loading' | 'error' | 'ready';
 export function MembershipSummary({ actor }: { actor: ActorProfile }) {
   return (
     <section aria-label="Membership details" className="relative isolate flex min-h-52 flex-col justify-between gap-6 overflow-hidden rounded-[16px] bg-[#0c203b] p-6 text-white sm:p-7">
-      <Image src="/event-album-cover.jpg" alt="" fill sizes="(min-width: 1024px) 48vw, 100vw" className="-z-20 object-cover object-center opacity-30" />
+      <Image src="/images/events/album-cover.webp" alt="" fill sizes="(min-width: 1024px) 48vw, 100vw" className="-z-20 object-cover object-center opacity-30" />
       <div aria-hidden className="absolute inset-0 -z-10 bg-linear-to-r from-[#0c203b] via-[#0c203b]/90 to-[#0c203b]/60" />
       <div className="flex items-center gap-4">
         <span aria-hidden className="grid size-14 shrink-0 place-items-center rounded-full bg-(--member-gold) text-xl font-bold text-[#0c203b]">{actor.firstName.charAt(0)}{actor.lastName.charAt(0)}</span>

@@ -2,18 +2,21 @@
 
 import { ArrowLeft, Crown, UserPlus, UsersRound } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { toast } from 'sonner';
 import { useCurrentActor } from '@/components/auth/current-actor-provider';
-import { EmptyState, ErrorState } from '@/components/dashboard/async-state';
+import { EmptyState, ErrorState, LoadingState } from '@/components/dashboard/async-state';
 import {
   DashboardPage,
   dashboardCardClassName,
 } from '@/components/dashboard/dashboard-page';
 import { NoAccess } from '@/components/dashboard/no-access';
 import { PageHeader } from '@/components/dashboard/page-header';
-import { StatusBadge } from '@/components/dashboard/status-badge';
 import { FellowshipIdField } from '@/components/ministries/fellowship-id-field';
+import {
+  MINISTRY_ROSTER_CLASS_ALL,
+  MinistryRosterTable,
+} from '@/components/ministries/ministry-roster-table';
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -36,6 +39,8 @@ import {
   listMinistryMembers,
   removeMinistryMember,
   type MinistryMembers as MinistryMembersData,
+  type MinistryMembersSortBy,
+  type MinistryMembersSortOrder,
   type MinistryPerson,
 } from '@/lib/api/ministries';
 import {
@@ -46,16 +51,19 @@ import {
 import { FELLOWSHIP_ID_LENGTH, fellowshipIdSchema } from '@/lib/validation';
 import { cn } from '@/lib/utils';
 
-type MembersState =
+type PageState =
   | { status: 'loading' }
   | {
       status: 'ready';
-      data: MinistryMembersData;
+      ministryName: string;
       leader: MinistryPerson | null;
+      roster: MinistryMembersData;
     }
   | { status: 'forbidden'; message: string }
   | { status: 'not_found' }
   | { status: 'error'; message: string };
+
+const DEFAULT_PAGE_SIZE = 20;
 
 type PendingAction =
   | {
@@ -120,26 +128,26 @@ function SummaryStat({
   );
 }
 
-function MemberCardSkeleton() {
-  return (
-    <Card className={cn('h-full p-5', dashboardCardClassName)}>
-      <div className="mb-3 h-0.5 w-10 animate-pulse bg-muted" />
-      <div className="h-5 w-2/3 animate-pulse bg-muted" />
-      <div className="mt-3 h-4 w-full animate-pulse bg-muted" />
-    </Card>
-  );
-}
-
 export function MinistryMembers({ ministryId }: { ministryId: string }) {
   const actor = useCurrentActor();
   const canManage = canManageMinistryMembers(actor, ministryId);
   const isYearClosedForManagers =
     canOverseeMinistryMembers(actor, ministryId) &&
     actor.operativeYear?.status === 'CLOSED';
-  const [membersState, setMembersState] = useState<MembersState>({
+  const [membersState, setMembersState] = useState<PageState>({
     status: 'loading',
   });
   const [loadAttempt, setLoadAttempt] = useState(0);
+  const [searchInput, setSearchInput] = useState('');
+  const [debouncedQ, setDebouncedQ] = useState('');
+  const [studyClassFilter, setStudyClassFilter] = useState<string>(
+    MINISTRY_ROSTER_CLASS_ALL,
+  );
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  const [sortBy, setSortBy] = useState<MinistryMembersSortBy>('lastName');
+  const [sortOrder, setSortOrder] = useState<MinistryMembersSortOrder>('asc');
+  const [listLoading, setListLoading] = useState(false);
   const [fellowshipId, setFellowshipId] = useState('');
   const [addError, setAddError] = useState<string | null>(null);
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(
@@ -148,21 +156,78 @@ export function MinistryMembers({ ministryId }: { ministryId: string }) {
   const [isLookingUp, setIsLookingUp] = useState(false);
   const [isWorking, setIsWorking] = useState(false);
 
+  const hasLoadedRoster = useRef(false);
+
+  useEffect(() => {
+    const handle = window.setTimeout(() => {
+      setDebouncedQ(searchInput.trim());
+    }, 300);
+    return () => window.clearTimeout(handle);
+  }, [searchInput]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [debouncedQ, studyClassFilter]);
+
+  useEffect(() => {
+    hasLoadedRoster.current = false;
+    setPage(1);
+    setSortBy('lastName');
+    setSortOrder('asc');
+    setSearchInput('');
+    setDebouncedQ('');
+    setStudyClassFilter(MINISTRY_ROSTER_CLASS_ALL);
+  }, [ministryId]);
+
   useEffect(() => {
     let isActive = true;
+    const refreshListOnly = hasLoadedRoster.current;
+    if (!refreshListOnly) {
+      setMembersState({ status: 'loading' });
+    } else {
+      setListLoading(true);
+    }
 
-    Promise.all([listMinistryMembers(ministryId), listMinistryLeaders()])
-      .then(([data, leaders]) => {
+    Promise.all([
+      listMinistryMembers(ministryId, {
+        q: debouncedQ || undefined,
+        studyClass:
+          studyClassFilter === MINISTRY_ROSTER_CLASS_ALL
+            ? undefined
+            : studyClassFilter,
+        page,
+        pageSize,
+        sortBy,
+        sortOrder,
+      }),
+      refreshListOnly ? Promise.resolve(null) : listMinistryLeaders(),
+    ])
+      .then(([roster, leaders]) => {
         if (!isActive) return;
-        const leader =
-          leaders.ministries.find((item) => item.ministry.id === ministryId)
-            ?.leader ?? null;
-        setMembersState({ status: 'ready', data, leader });
+        setMembersState((current) => {
+          const leader =
+            leaders?.ministries.find((item) => item.ministry.id === ministryId)
+              ?.leader ??
+            (current.status === 'ready' ? current.leader : null);
+          return {
+            status: 'ready',
+            ministryName: roster.ministry.name,
+            leader,
+            roster,
+          };
+        });
+        hasLoadedRoster.current = true;
       })
       .catch((error: unknown) => {
         if (!isActive) return;
         const apiError = toApiError(error);
         if (apiError.kind === 'unauthenticated') return;
+        if (refreshListOnly) {
+          toast.error("We couldn't refresh the roster", {
+            description: getUserFacingMessage(error),
+          });
+          return;
+        }
         if (apiError.kind === 'forbidden') {
           setMembersState({ status: 'forbidden', message: apiError.message });
           return;
@@ -175,14 +240,27 @@ export function MinistryMembers({ ministryId }: { ministryId: string }) {
           status: 'error',
           message: getUserFacingMessage(error),
         });
+      })
+      .finally(() => {
+        if (isActive) setListLoading(false);
       });
 
     return () => {
       isActive = false;
     };
-  }, [ministryId, loadAttempt]);
+  }, [
+    ministryId,
+    loadAttempt,
+    debouncedQ,
+    studyClassFilter,
+    page,
+    pageSize,
+    sortBy,
+    sortOrder,
+  ]);
 
   function reloadMembers() {
+    hasLoadedRoster.current = false;
     setLoadAttempt((attempt) => attempt + 1);
   }
 
@@ -190,6 +268,35 @@ export function MinistryMembers({ ministryId }: { ministryId: string }) {
     setMembersState({ status: 'loading' });
     reloadMembers();
   }
+
+  const handleSortChange = useCallback(
+    (nextSortBy: MinistryMembersSortBy, nextSortOrder: MinistryMembersSortOrder) => {
+      setSortBy(nextSortBy);
+      setSortOrder(nextSortOrder);
+      setPage(1);
+    },
+    [],
+  );
+
+  const handlePageSizeChange = useCallback((nextPageSize: number) => {
+    setPageSize(nextPageSize);
+    setPage(1);
+  }, []);
+
+  const hasActiveRosterFilters =
+    searchInput.trim().length > 0 ||
+    studyClassFilter !== MINISTRY_ROSTER_CLASS_ALL;
+
+  const rosterFilteredEmpty =
+    debouncedQ.length > 0 || studyClassFilter !== MINISTRY_ROSTER_CLASS_ALL;
+
+  const handleResetRosterFilters = useCallback(() => {
+    setSearchInput('');
+    setDebouncedQ('');
+    setStudyClassFilter(MINISTRY_ROSTER_CLASS_ALL);
+    setPage(1);
+  }, []);
+
 
   function handleDialogOpenChange(isOpen: boolean) {
     if (!isOpen && !isWorking) setPendingAction(null);
@@ -289,11 +396,13 @@ export function MinistryMembers({ ministryId }: { ministryId: string }) {
     return <NoAccess message={membersState.message} />;
 
   const ministryName =
-    membersState.status === 'ready' ? membersState.data.ministry.name : null;
+    membersState.status === 'ready' ? membersState.ministryName : null;
   const memberCount =
-    membersState.status === 'ready' ? membersState.data.members.length : 0;
+    membersState.status === 'ready' ? membersState.roster.total : 0;
   const leader =
     membersState.status === 'ready' ? membersState.leader : null;
+  const roster =
+    membersState.status === 'ready' ? membersState.roster : null;
 
   return (
     <DashboardPage>
@@ -363,12 +472,7 @@ export function MinistryMembers({ ministryId }: { ministryId: string }) {
       ) : null}
 
       {membersState.status === 'loading' ? (
-        <div className="grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-3" role="status">
-          {Array.from({ length: 3 }).map((_, index) => (
-            <MemberCardSkeleton key={index} />
-          ))}
-          <span className="sr-only">Loading members…</span>
-        </div>
+        <LoadingState label="Loading roster" />
       ) : null}
 
       {membersState.status === 'not_found' ? (
@@ -433,68 +537,42 @@ export function MinistryMembers({ ministryId }: { ministryId: string }) {
         </Card>
       ) : null}
 
-      {membersState.status === 'ready' ? (
-        <section aria-labelledby="members-grid-heading">
-          <div className="mb-4">
-            <h2 id="members-grid-heading" className="text-lg font-bold text-foreground">
-              Roster
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Everyone currently serving in {ministryName}.
-            </p>
-          </div>
-
-          {membersState.data.members.length === 0 ? (
-            <EmptyState
-              title="No members yet"
-              description="When you add members, they will appear here."
+      {membersState.status === 'ready' && roster ? (
+        <section aria-labelledby="members-roster-heading">
+          <p id="members-roster-heading" className="sr-only">
+            Ministry roster
+          </p>
+          <p className="mb-4 text-sm text-muted-foreground">
+            Everyone currently serving in {ministryName}.
+          </p>
+          <Card className={cn('overflow-hidden p-4 sm:p-5', dashboardCardClassName)}>
+            <MinistryRosterTable
+              rows={roster.members}
+              total={roster.total}
+              page={roster.page}
+              pageSize={roster.pageSize}
+              totalPages={roster.totalPages}
+              sortBy={sortBy}
+              sortOrder={sortOrder}
+              searchInput={searchInput}
+              studyClassFilter={studyClassFilter}
+              hasActiveFilters={hasActiveRosterFilters}
+              filteredEmpty={rosterFilteredEmpty}
+              onSearchInputChange={setSearchInput}
+              onStudyClassFilterChange={setStudyClassFilter}
+              onResetFilters={handleResetRosterFilters}
+              isLoading={listLoading}
+              leaderPersonId={leader?.personId ?? null}
+              canRemove={canManage && !isYearClosedForManagers}
+              isWorking={isWorking}
+              onPageChange={setPage}
+              onPageSizeChange={handlePageSizeChange}
+              onSortChange={handleSortChange}
+              onRemove={(member) =>
+                setPendingAction({ type: 'remove', member })
+              }
             />
-          ) : (
-            <ul className="grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {membersState.data.members.map((member) => {
-                const isLeader =
-                  member.personId === membersState.leader?.personId;
-                return (
-                  <li key={member.personId}>
-                    <Card
-                      className={cn(
-                        'flex h-full flex-col p-5',
-                        dashboardCardClassName,
-                        isLeader && 'border-accent/40',
-                      )}
-                    >
-                      <div className="flex flex-wrap items-start justify-between gap-2">
-                        <p className="font-bold text-foreground">
-                          {getFullName(member)}
-                        </p>
-                        {isLeader ? <StatusBadge tone="accent">Leader</StatusBadge> : null}
-                      </div>
-                      <p className="mt-2 text-sm text-muted-foreground">
-                        {member.fellowshipId} · since{' '}
-                        {sinceFormat.format(new Date(member.since))}
-                      </p>
-                      {canManage && !isLeader && !isYearClosedForManagers ? (
-                        <div className="mt-4 border-t border-border pt-3">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            className="normal-case tracking-normal text-destructive hover:bg-destructive/10 hover:text-destructive"
-                            disabled={isWorking}
-                            onClick={() =>
-                              setPendingAction({ type: 'remove', member })
-                            }
-                          >
-                            Remove from ministry
-                          </Button>
-                        </div>
-                      ) : null}
-                    </Card>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
+          </Card>
         </section>
       ) : null}
 

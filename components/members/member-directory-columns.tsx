@@ -3,7 +3,7 @@
 import type { ColumnDef } from '@tanstack/react-table';
 import { ArrowDownIcon, ArrowUpIcon, ChevronsUpDownIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import type { MemberDirectoryRow } from '@/lib/api/members';
+import type { MemberDirectoryRow, MemberDirectorySortBy } from '@/lib/api/members';
 
 function SortHeader({
   label,
@@ -26,25 +26,28 @@ function SortHeader({
       type="button"
       variant="ghost"
       size="sm"
-      className="-ml-3 h-8 font-medium tracking-wider uppercase"
+      className="-ml-3 h-8 px-2 text-xs font-medium tracking-wider text-foreground uppercase hover:bg-muted/80"
       onClick={onToggle}
     >
       {label}
-      <Icon className="ml-1 size-3.5 text-muted-foreground" />
+      <Icon className="ml-1 size-3.5 shrink-0 text-muted-foreground" />
     </Button>
   );
 }
 
-export function createMemberDirectoryColumns(options: {
-  sortBy: 'lastName' | 'fellowshipId';
-  sortOrder: 'asc' | 'desc';
-  onSortChange: (sortBy: 'lastName' | 'fellowshipId') => void;
-}): ColumnDef<MemberDirectoryRow>[] {
-  const nameSorted =
-    options.sortBy === 'lastName' ? options.sortOrder : false;
-  const idSorted =
-    options.sortBy === 'fellowshipId' ? options.sortOrder : false;
+function columnSorted(
+  sortBy: MemberDirectorySortBy,
+  sortOrder: 'asc' | 'desc',
+  column: MemberDirectorySortBy,
+): false | 'asc' | 'desc' {
+  return sortBy === column ? sortOrder : false;
+}
 
+export function createMemberDirectoryColumns(options: {
+  sortBy: MemberDirectorySortBy;
+  sortOrder: 'asc' | 'desc';
+  onSortChange: (sortBy: MemberDirectorySortBy) => void;
+}): ColumnDef<MemberDirectoryRow>[] {
   return [
     {
       id: 'name',
@@ -52,12 +55,12 @@ export function createMemberDirectoryColumns(options: {
       header: () => (
         <SortHeader
           label="Name"
-          sorted={nameSorted}
+          sorted={columnSorted(options.sortBy, options.sortOrder, 'lastName')}
           onToggle={() => options.onSortChange('lastName')}
         />
       ),
       cell: ({ row }) => (
-        <span className="font-medium">
+        <span className="font-medium text-foreground">
           {row.original.firstName} {row.original.lastName}
         </span>
       ),
@@ -67,12 +70,38 @@ export function createMemberDirectoryColumns(options: {
       header: () => (
         <SortHeader
           label="Fellowship ID"
-          sorted={idSorted}
+          sorted={columnSorted(options.sortBy, options.sortOrder, 'fellowshipId')}
           onToggle={() => options.onSortChange('fellowshipId')}
         />
       ),
       cell: ({ row }) => (
-        <span className="font-mono text-sm">{row.getValue('fellowshipId')}</span>
+        <span className="font-mono text-sm tabular-nums">{row.getValue('fellowshipId')}</span>
+      ),
+    },
+    {
+      accessorKey: 'studyClass',
+      header: () => (
+        <SortHeader
+          label="Class"
+          sorted={columnSorted(options.sortBy, options.sortOrder, 'studyClass')}
+          onToggle={() => options.onSortChange('studyClass')}
+        />
+      ),
+      cell: ({ row }) => (
+        <span className="text-sm">{row.getValue('studyClass')}</span>
+      ),
+    },
+    {
+      accessorKey: 'yearOfStudy',
+      header: () => (
+        <SortHeader
+          label="Year of study"
+          sorted={columnSorted(options.sortBy, options.sortOrder, 'yearOfStudy')}
+          onToggle={() => options.onSortChange('yearOfStudy')}
+        />
+      ),
+      cell: ({ row }) => (
+        <span className="text-sm">{row.getValue('yearOfStudy')}</span>
       ),
     },
   ];

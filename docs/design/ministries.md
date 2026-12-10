@@ -12,12 +12,12 @@ Technical design for the ministries pages. The business rules are under "Scoped 
 | `listOwnMinistries()` | `GET /v1/ministries/mine` | Caller's current ministries: `{ ministries: [{ ministry, since }] }` |
 | `listMinistryLeaders()` | `GET /v1/ministries/leaders` | `{ operativeYear, ministries: [{ ministry, leader \| null }] }` |
 | `appointMinistryLeader(ministryId, fellowshipId)` | `POST /v1/ministries/:ministryId/leader` | Returns `{ ministry, fellowshipYear, leader, replaced \| null, joinedMinistry }` |
-| `listMinistryMembers(ministryId)` | `GET /v1/ministries/:ministryId/members/list` | `{ ministry, members }`, ordered by last name |
+| `listMinistryMembers(ministryId, params?)` | `GET /v1/ministries/:ministryId/members/list` | Paginated list. Query: `q`, `studyClass`, `page`, `pageSize`, `sortBy` (`lastName`, `fellowshipId`, `studyClass`, `since`), `sortOrder` |
 | `addMinistryMember(ministryId, fellowshipId)` | `POST /v1/ministries/:ministryId/members/add` | Returns `{ ministry, member }` |
 | `removeMinistryMember(ministryId, fellowshipId)` | `POST /v1/ministries/:ministryId/members/remove` | Returns `{ ministry, member, removedAt }` |
 | `lookupMember(fellowshipId)` | `GET /v1/members/lookup/:fellowshipId` | In `lib/api/members.ts`. Name, status, and `onboarded` only |
 
-People in ministry responses carry `personId`, `fellowshipId`, `firstName`, `lastName`, and `since` only. Lookup also returns `membershipStatus` and `onboarded`. No contact details or date of birth.
+People in ministry responses carry `personId`, `fellowshipId`, `firstName`, `lastName`, `studyClass`, and `since`. Lookup also returns `membershipStatus` and `onboarded`. No contact details or date of birth.
 
 ## Ministries page
 
@@ -53,7 +53,7 @@ Other errors show a toast and keep the dialog open. The dialog cannot be closed 
 - The page always asks the API, because `ministry.viewMembership` also allows current members of that ministry, which `/auth/me` cannot tell. A `403` shows the no-access state with the API's message. A `404`, or `400` for an id that is not a UUID, shows "We couldn't find that ministry" with a link back.
 - Ordinary members reach this page from a link on the ministries list when `GET /v1/ministries/mine` includes that ministry. A direct visit still works for members of that ministry. Another ministry's leader gets `403` unless they are also a member.
 - The page loads the member list and `GET /v1/ministries/leaders` together, to find this ministry's leader. If either fails, the page shows the error state.
-- Each member shows name, Fellowship ID, and the date their membership started. No contact details. The leader's row is marked "Leader".
+- The roster uses the shared data table (`MinistryRosterTable`): toolbar search (name or Fellowship ID) and study-class filter, sortable columns (name, Fellowship ID, class, date joined), pagination, and remove actions when allowed. No contact details. The leader's row is marked "Leader".
 - The heading shows the ministry name, member count, and "Led by …" or "No leader yet". For the Chairman and this ministry's leader while the year is CLOSED, it adds that members can't be added or removed.
 
 ### Adding and removing
@@ -61,8 +61,8 @@ Other errors show a toast and keep the dialog open. The dialog cannot be closed 
 Shown for `canManageMinistryMembers(actor, ministryId)` and `canLookupMember(actor)`: the Chairman in any ministry, or the leader of this ministry, while the year is OPEN (`ministry.manageMembership`). Lookup is allowed for the same people (plus GS/VGS) while the year is OPEN or CLOSED; the add form only appears when both manage and lookup allow it.
 
 - **Add**: a Fellowship ID field (`components/ministries/fellowship-id-field.tsx`, shared with the appoint dialog), checked with `fellowshipIdSchema`, then `lookupMember`. Not Active or not onboarded is blocked under the field before the confirm dialog. The Alert Dialog names the looked-up member. The success toast repeats the name.
-- **Remove**: a Remove button per member except the current leader, then an Alert Dialog naming the member. Removing someone from their last ministry is allowed. The leader can only leave after another leader is appointed.
-- After either action the list reloads.
+- **Remove**: "Remove from ministry" in the table row except for the current leader, then an Alert Dialog naming the member. Removing someone from their last ministry is allowed. The leader can only leave after another leader is appointed.
+- After either action the roster and summary reload from the API.
 
 Errors, by status:
 

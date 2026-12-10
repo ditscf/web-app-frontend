@@ -82,9 +82,15 @@ interface ProfileDetailsFormProps {
   profile: Profile;
   onSaved: (profile: Profile, changes: ProfileChanges) => void;
   onCancel: () => void;
+  cancelLabel?: string;
 }
 
-export function ProfileDetailsForm({ profile, onSaved, onCancel }: ProfileDetailsFormProps) {
+export function ProfileDetailsForm({
+  profile,
+  onSaved,
+  onCancel,
+  cancelLabel = 'Cancel',
+}: ProfileDetailsFormProps) {
   const [values, setValues] = useState<ProfileFormValues>(() => toFormValues(profile));
   const [errors, setErrors] = useState<ProfileFormErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -246,11 +252,11 @@ export function ProfileDetailsForm({ profile, onSaved, onCancel }: ProfileDetail
       ) : null}
 
       <div className="flex flex-wrap items-center justify-end gap-3">
-        <Button type="button" variant="ghost" onClick={onCancel} disabled={isSaving}>
-          Cancel
+        <Button type="button" variant="outline" onClick={onCancel} disabled={isSaving}>
+          {cancelLabel}
         </Button>
         <Button type="submit" disabled={!hasChanges || isSaving}>
-          {isSaving ? 'Saving...' : 'Save changes'}
+          {isSaving ? 'Saving…' : 'Save'}
         </Button>
       </div>
     </form>

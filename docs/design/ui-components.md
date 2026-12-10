@@ -21,7 +21,7 @@ Technical design for how the DITSCF-MS frontend builds its interface: the layers
 | Theme preset | Applied via shadcn (`b1HFGqoWu`), then **manually remapped** to DITSCF brand roles in `app/globals.css` (see Brand token map below) |
 | Primitives | `radix-ui`, the single Radix package |
 | Verification code input | `input-otp`, the package shadcn uses with Radix (Radix has no OTP part) |
-| Toasts | `sonner`, with `next-themes` for the light or dark theme |
+| Toasts | `sonner`, fixed to the light theme |
 | Icons | `lucide-react` (UI / feature); `react-icons` for brand/social marks Lucide no longer ships |
 | Charts | shadcn `Chart` + `recharts` — used on the officer member directory |
 | Date picker | shadcn `Calendar` + `Popover` (Radix) + `react-day-picker` / `date-fns` — used on sign-up DOB |

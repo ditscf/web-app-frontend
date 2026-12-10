@@ -26,8 +26,9 @@ In `lib/auth/access.ts`:
 
 ## UI behaviour
 
-- List offerings for the operative year, newest date first, with a running total.
-- Form: date (`YYYY-MM-DD`) + amount (whole TZS). Upsert replaces that day’s amount.
+- Line chart (`components/offerings/offerings-daily-chart.tsx`) of every daily amount in the year (oldest to newest), via `GET /v1/offerings/series`.
+- List offerings for the operative year, newest date first, with a year-wide total and paginated daily rows.
+- **Add offering** (page header, when the actor may mutate) opens a modal: date (`YYYY-MM-DD`) + amount (whole TZS). **Edit** uses the same modal. Upsert replaces that day’s amount.
 - Remove a mistaken day when the actor may mutate.
 - ARCHIVED / no operative year: no access (nav hidden).
 

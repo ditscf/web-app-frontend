@@ -228,13 +228,14 @@ export function canCloseEvent(actor: ActorProfile, eventId: string): boolean {
   return canOperateEvent(actor, eventId);
 }
 
-/** Mirrors `event.manageAttendance` for a specific event. */
-export function canManageEventAttendance(actor: ActorProfile, eventId: string): boolean {
+/** Mirrors `event.manageUpdates` for a specific event. */
+export function canManageEventUpdates(actor: ActorProfile, eventId: string): boolean {
   return (
     actor.onboardingCompleted &&
     isYearOpen(actor) &&
     (holdsEventRole(actor, eventId, 'EVENT_CHAIRMAN') ||
-      holdsEventRole(actor, eventId, 'EVENT_SECRETARY'))
+      holdsEventRole(actor, eventId, 'EVENT_SECRETARY') ||
+      holdsEventRole(actor, eventId, 'EVENT_TREASURER'))
   );
 }
 
