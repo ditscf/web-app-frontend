@@ -54,34 +54,6 @@ body:has(.member-dashboard) [data-slot="sidebar-group-label"] {
   font-family: var(--font-heading), sans-serif;
 }
 
-body:has(.member-dashboard[data-theme="dark"]) {
-  color-scheme: dark;
-  --background: #0d1722;
-  --foreground: #f3f7fb;
-  --card: #182737;
-  --card-foreground: #f3f7fb;
-  --popover: #223449;
-  --popover-foreground: #f3f7fb;
-  --secondary: #233649;
-  --secondary-foreground: #f3f7fb;
-  --muted: #233649;
-  --muted-foreground: #c1cfdf;
-  --accent: #a3d4f5;
-  --accent-foreground: #101a24;
-  --border: #3b5065;
-  --input: #647a91;
-  --ring: var(--member-gold);
-}
-
-.member-dashboard[data-theme="dark"] {
-  --ring: var(--member-gold);
-}
-
-.member-dashboard[data-theme="dark"] [data-member-credential] {
-  border-color: #3e6b8b;
-}
-
-
 .dashboard-shell :is(h1, h2, h3, [data-slot="card-title"]) {
   font-family: var(--font-heading), sans-serif;
 }

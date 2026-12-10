@@ -19,8 +19,21 @@ const ministryPersonSchema = z.object({
   fellowshipId: z.string(),
   firstName: z.string(),
   lastName: z.string(),
+  studyClass: z.string(),
   since: z.string(),
 });
+
+export type MinistryMembersSortBy = 'lastName' | 'fellowshipId' | 'studyClass' | 'since';
+export type MinistryMembersSortOrder = 'asc' | 'desc';
+
+export interface MinistryMembersListParams {
+  q?: string;
+  studyClass?: string;
+  page?: number;
+  pageSize?: number;
+  sortBy?: MinistryMembersSortBy;
+  sortOrder?: MinistryMembersSortOrder;
+}
 
 const ministryLeadersSchema = z.object({
   operativeYear: z
@@ -58,6 +71,10 @@ export async function appointMinistryLeader(ministryId: string, fellowshipId: st
 const ministryMembersSchema = z.object({
   ministry: ministrySchema,
   members: z.array(ministryPersonSchema),
+  page: z.number().int().positive(),
+  pageSize: z.number().int().positive(),
+  total: z.number().int().nonnegative(),
+  totalPages: z.number().int().nonnegative(),
 });
 
 const memberAddedSchema = z.object({
@@ -79,9 +96,21 @@ function ministryMembersPath(ministryId: string): string {
   return `/v1/ministries/${encodeURIComponent(ministryId)}/members`;
 }
 
-/** Current members, ordered by last name. Allowed for the Chairman, the ministry's leader, and the ministry's members. */
-export async function listMinistryMembers(ministryId: string): Promise<MinistryMembers> {
-  const { data } = await apiClient.get(`${ministryMembersPath(ministryId)}/list`);
+/** Current members (paginated). Allowed for the Chairman, the ministry's leader, and the ministry's members. */
+export async function listMinistryMembers(
+  ministryId: string,
+  params: MinistryMembersListParams = {},
+): Promise<MinistryMembers> {
+  const query: Record<string, string> = {};
+  if (params.q) query.q = params.q;
+  if (params.studyClass) query.studyClass = params.studyClass;
+  if (params.page != null) query.page = String(params.page);
+  if (params.pageSize != null) query.pageSize = String(params.pageSize);
+  if (params.sortBy) query.sortBy = params.sortBy;
+  if (params.sortOrder) query.sortOrder = params.sortOrder;
+  const { data } = await apiClient.get(`${ministryMembersPath(ministryId)}/list`, {
+    params: query,
+  });
   return parseResponse(ministryMembersSchema, data);
 }
 

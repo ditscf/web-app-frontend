@@ -13,28 +13,15 @@ import { StatusBadge } from '@/components/dashboard/status-badge';
 import { CreateEventDialog } from '@/components/events/create-event-dialog';
 import { Button } from '@/components/ui/button';
 import { getUserFacingMessage, toApiError } from '@/lib/api/errors';
-import { listEvents, listEventSessions, type EventsList } from '@/lib/api/events';
+import { listEvents, type EventsList } from '@/lib/api/events';
 import { canCreateEvents, canViewEvents } from '@/lib/auth/access';
 import { YEAR_STATUS_LABELS } from '@/lib/auth/responsibility-labels';
 
 type LoadState =
   | { status: 'loading' }
-  | { status: 'ready'; data: EventsList; sessionDates: Map<string, string> }
+  | { status: 'ready'; data: EventsList }
   | { status: 'error'; message: string }
   | { status: 'forbidden'; message: string };
-
-const fellowshipDate = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'Africa/Dar_es_Salaam',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-});
-
-function getToday() {
-  const parts = fellowshipDate.formatToParts(new Date());
-  const part = (type: 'year' | 'month' | 'day') => parts.find((entry) => entry.type === type)?.value;
-  return `${part('year')}-${part('month')}-${part('day')}`;
-}
 
 export function EventsOverview() {
   const actor = useCurrentActor();
@@ -50,23 +37,8 @@ export function EventsOverview() {
     let current = true;
 
     void listEvents()
-      .then(async (data) => {
-        const today = getToday();
-        const activeEvents = data.events.filter(({ status }) => status === 'ACTIVE');
-        const schedules = await Promise.allSettled(
-          activeEvents.map(async ({ id }) => {
-            const { sessions } = await listEventSessions(id);
-            const next = sessions.map(({ heldOn }) => heldOn).filter((date) => date >= today).sort()[0];
-            return { id, next };
-          }),
-        );
-        const sessionDates = new Map<string, string>();
-        for (const schedule of schedules) {
-          if (schedule.status === 'fulfilled' && schedule.value.next) {
-            sessionDates.set(schedule.value.id, schedule.value.next);
-          }
-        }
-        if (current) setState({ status: 'ready', data, sessionDates });
+      .then((data) => {
+        if (current) setState({ status: 'ready', data });
       })
       .catch((error: unknown) => {
         if (!current) return;
@@ -92,18 +64,14 @@ export function EventsOverview() {
   const operativeYear = state.status === 'ready' ? state.data.operativeYear : null;
   const events = state.status === 'ready' ? state.data.events : [];
   const yearIsOpen = operativeYear?.status === 'OPEN';
-  const sessionDates = state.status === 'ready' ? state.sessionDates : new Map<string, string>();
-  const scheduled = events.filter(({ id }) => sessionDates.has(id)).sort((left, right) =>
-    (sessionDates.get(left.id) ?? '').localeCompare(sessionDates.get(right.id) ?? ''),
-  );
-  const orderedEvents = [...scheduled, ...events.filter(({ id }) => !sessionDates.has(id))];
+  const orderedEvents = events;
 
   return (
     <DashboardPage>
       <PageHeader
         title="Fellowship events"
         description={
-          state.status !== 'ready' ? 'Explore fellowship events and sessions.' : operativeYear
+          state.status !== 'ready' ? 'Explore fellowship events.' : operativeYear
             ? `Events for ${operativeYear.label}.`
             : 'No fellowship year is open, so no events are listed.'
         }
@@ -147,7 +115,7 @@ export function EventsOverview() {
         <ul aria-label="Fellowship events" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {orderedEvents.map((event, index) => (
             <li key={event.id} className="min-w-0">
-              <EventPhotoCard event={event} index={index} nextDate={sessionDates.get(event.id)} />
+              <EventPhotoCard event={event} index={index} />
             </li>
           ))}
         </ul>

@@ -35,7 +35,7 @@ Technical design for how the DITSCF-MS frontend decides what each member sees. B
 | `canCreateEvents(actor)` / `canAppointEventCommittee(actor)` | `event.create` / `event.appointCommittee`: Chairman, year OPEN | Create event; appoint or replace committee |
 | `canOperateEvent(actor, eventId)` | `event.manageOperations`: Event Chairman of that event, year OPEN | Participants and venue while ACTIVE |
 | `canCloseEvent(actor, eventId)` | `event.close` | Close event |
-| `canManageEventAttendance(actor, eventId)` | `event.manageAttendance`: Event Chairman or Secretary, year OPEN | Sessions and present-only marks while ACTIVE |
+| `canManageEventUpdates(actor, eventId)` | `event.manageUpdates`: Event Chairman, Secretary, or Treasurer, year OPEN | Event updates for participants while ACTIVE |
 | `canViewEventFinances(actor, eventId)` | `event.viewFinances`: Event Chairman, Treasurer, or Secretary | Contribution ledger |
 | `canManageEventFinances(actor, eventId)` | `event.manageFinances`: Event Treasurer, year OPEN | Set pledges and record payments while ACTIVE |
 | `canCorrectOrArchiveEvent(actor)` | `event.correctClosed` / `event.archive`: Vice Chairman | Correct CLOSED events; archive |
@@ -116,7 +116,7 @@ Items with a zero count are hidden, as is an item whose request fails. The whole
 | `components/auth/current-actor-provider.tsx` | Loads `/auth/me`; `useCurrentActor()` and `useRefreshCurrentActor()` |
 | `components/profile/` | My profile and email change (`docs/design/profile.md`) |
 | `components/ministries/` | Ministries, leaders, and members (`docs/design/ministries.md`) |
-| `components/events/` | Events, committee, sessions, attendance, contributions, participants (`docs/design/events.md`) |
+| `components/events/` | Events, committee, updates, participants (`docs/design/events.md`) |
 | `components/offerings/` | Fellowship offerings (`docs/design/offerings.md`) |
 | `components/year-closure/` | Year closure (`docs/design/year-closure.md`) |
 | `components/graduation/` | Graduation (`docs/design/graduation.md`) |

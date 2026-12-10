@@ -24,8 +24,8 @@ The frontend uses the API's field names, including `class`, so no mapping is nee
 ## The page
 
 - **Identity header**: initials, name, membership status, and read-only Fellowship ID.
-- **Profile details**: personal information (including read-only date of birth) and academic information. **Edit details** opens `components/profile/profile-details-form.tsx` for the six editable fields.
-- **Sign-in email**: the current sign-in address and verified change flow (`components/profile/email-change-card.tsx`). This panel sits beside the details on wide screens and below them on smaller screens.
+- **Profile details**: personal information (including read-only date of birth) and academic information, always read-only on the card. **Edit details** opens a modal (`components/profile/profile-edit-dialog.tsx`) with `components/profile/profile-details-form.tsx` for the six editable fields; **Close** dismisses without saving, **Save** applies changes.
+- **Sign-in email**: the current sign-in address on the card (`components/profile/email-change-card.tsx`). **Change email** opens a modal (`components/profile/email-change-dialog.tsx`) for the request-and-confirm code flow. This panel sits beside the details on wide screens and below them on smaller screens.
 
 ## Editing
 

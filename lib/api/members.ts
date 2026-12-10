@@ -34,15 +34,16 @@ export function getLookupActionBlocker(
   return null;
 }
 
-export type MemberDirectoryStatus = 'ACTIVE' | 'ASSOCIATE';
-export type MemberDirectoryOnboarded = 'true' | 'false';
-export type MemberDirectorySortBy = 'lastName' | 'fellowshipId';
+export type MemberDirectorySortBy =
+  | 'lastName'
+  | 'fellowshipId'
+  | 'studyClass'
+  | 'yearOfStudy';
 export type MemberDirectorySortOrder = 'asc' | 'desc';
 
 export interface MemberDirectoryFilters {
   q?: string;
-  status?: MemberDirectoryStatus;
-  onboarded?: MemberDirectoryOnboarded;
+  studyClass?: string;
 }
 
 export interface MemberDirectoryListParams extends MemberDirectoryFilters {
@@ -57,6 +58,8 @@ const directoryRowSchema = z.object({
   fellowshipId: z.string(),
   firstName: z.string(),
   lastName: z.string(),
+  studyClass: z.string(),
+  yearOfStudy: z.string(),
 });
 
 export type MemberDirectoryRow = z.infer<typeof directoryRowSchema>;
@@ -73,21 +76,16 @@ export type MemberDirectoryList = z.infer<typeof directoryListSchema>;
 
 const directorySummarySchema = z.object({
   total: z.number().int().nonnegative(),
-  byStatus: z.array(
+  byStudyClass: z.array(
     z.object({
-      status: z.enum(['ACTIVE', 'ASSOCIATE']),
+      studyClass: z.string(),
       count: z.number().int().nonnegative(),
     }),
   ),
-  byOnboarded: z.array(
-    z.object({
-      onboarded: z.boolean(),
-      count: z.number().int().nonnegative(),
-    }),
-  ),
-  byYearOfStudy: z.array(
+  byYearAndClass: z.array(
     z.object({
       yearOfStudy: z.string(),
+      studyClass: z.string(),
       count: z.number().int().nonnegative(),
     }),
   ),
@@ -99,8 +97,7 @@ function toFilterParams(filters: MemberDirectoryFilters): Record<string, string>
   const params: Record<string, string> = {};
   const q = filters.q?.trim();
   if (q) params.q = q;
-  if (filters.status) params.status = filters.status;
-  if (filters.onboarded) params.onboarded = filters.onboarded;
+  if (filters.studyClass) params.studyClass = filters.studyClass;
   return params;
 }
 

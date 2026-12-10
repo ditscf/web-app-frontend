@@ -4,12 +4,9 @@ import {
   CalendarDays,
   ClipboardCheck,
   ContactRound,
-  GraduationCap,
   HandCoins,
   House,
   Landmark,
-  Moon,
-  Sun,
   UserRound,
   UsersRound,
   type LucideIcon,
@@ -17,7 +14,7 @@ import {
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { type CSSProperties, type ReactNode } from 'react';
 import { useCurrentActor } from '@/components/auth/current-actor-provider';
 import { DASHBOARD_CONTENT_CLASS } from '@/components/dashboard/dashboard-page';
 import { DashboardNavUser } from '@/components/dashboard/nav-user';
@@ -43,7 +40,6 @@ import {
   canManageOwnProfile,
   canReviewApplications,
   canViewEvents,
-  canViewGraduation,
   canViewMemberDirectory,
   canViewMinistryLeaders,
   canViewOfferings,
@@ -97,12 +93,6 @@ const NAV_ITEMS: NavItem[] = [
     isVisible: canViewYearClosure,
   },
   {
-    href: '/dashboard/graduation',
-    label: 'Graduation',
-    icon: GraduationCap,
-    isVisible: canViewGraduation,
-  },
-  {
     href: '/dashboard/applications',
     label: 'Applications',
     icon: ClipboardCheck,
@@ -124,7 +114,7 @@ function DashboardBrand() {
   return (
     <Link href="/dashboard/home" aria-label="DITSCF dashboard" className="flex items-center gap-3 px-2 py-1">
       <Image
-        src="/ditscf-logo-white.svg"
+        src="/brand/ditscf-logo-white.svg"
         alt=""
         width={150}
         height={60}
@@ -177,13 +167,7 @@ function DashboardNavMenu({ items }: { items: NavItem[] }) {
   );
 }
 
-function DashboardShell({
-  children, dark, onToggleTheme,
-}: {
-  children: ReactNode;
-  dark: boolean;
-  onToggleTheme: () => void;
-}) {
+function DashboardShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const actor = useCurrentActor();
   const visibleItems = NAV_ITEMS.filter((item) => item.isVisible(actor));
@@ -237,16 +221,6 @@ function DashboardShell({
               {YEAR_STATUS_LABELS[operativeYear.status]}
             </StatusBadge>
           ) : null}
-            <button
-              type="button"
-              aria-label="Dark mode"
-              aria-pressed={dark}
-              title={dark ? "Switch to light mode" : "Switch to dark mode"}
-              onClick={onToggleTheme}
-              className="grid size-9 shrink-0 place-items-center rounded-lg border border-border bg-card text-foreground hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-            >
-              {dark ? <Sun className="size-4" aria-hidden /> : <Moon className="size-4" aria-hidden />}
-            </button>
           <DashboardNavUser surface="header" />
         </header>
         <div className="flex flex-1 flex-col py-6 lg:py-8">
@@ -258,32 +232,13 @@ function DashboardShell({
 }
 
 export function Sidebar({ children }: { children: ReactNode }) {
-  const [dark, setDark] = useState(() => {
-    try {
-      return typeof window !== 'undefined' && window.localStorage.getItem('ditscf-member-theme') === 'dark';
-    } catch {
-      return false;
-    }
-  });
-
-  function toggleTheme() {
-    const next = !dark;
-    setDark(next);
-    try {
-      window.localStorage.setItem('ditscf-member-theme', next ? 'dark' : 'light');
-    } catch {
-      // The current view can still switch modes when browser storage is unavailable.
-    }
-  }
-
   return (
     <TooltipProvider>
       <SidebarProvider
         className="dashboard-shell member-dashboard"
-        data-theme={dark ? "dark" : "light"}
         style={{ "--sidebar-width": "clamp(13.5rem, 18.6vw, 16.75rem)" } as CSSProperties}
       >
-        <DashboardShell dark={dark} onToggleTheme={toggleTheme}>{children}</DashboardShell>
+        <DashboardShell>{children}</DashboardShell>
       </SidebarProvider>
     </TooltipProvider>
   );

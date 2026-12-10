@@ -18,7 +18,7 @@ import {
 } from '@/components/dashboard/dashboard-page';
 import { NoAccess } from '@/components/dashboard/no-access';
 import { EmailChangeCard } from '@/components/profile/email-change-card';
-import { ProfileDetailsForm } from '@/components/profile/profile-details-form';
+import { ProfileEditDialog } from '@/components/profile/profile-edit-dialog';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -121,7 +121,7 @@ export function MyProfile() {
     status: 'loading',
   });
   const [loadAttempt, setLoadAttempt] = useState(0);
-  const [isEditing, setIsEditing] = useState(false);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
 
   useEffect(() => {
     if (!isAllowed) return;
@@ -166,7 +166,7 @@ export function MyProfile() {
 
   function handleSaved(profile: Profile, changes: ProfileChanges) {
     setProfileState({ status: 'ready', profile });
-    setIsEditing(false);
+    setIsEditDialogOpen(false);
     toast.success('Your profile is updated');
 
     const isNameChanged =
@@ -234,63 +234,63 @@ export function MyProfile() {
               title="Profile details"
               icon={UserRound}
               action={
-                isEditing ? null : (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    className="shrink-0 normal-case tracking-normal text-accent"
-                    onClick={() => setIsEditing(true)}
-                  >
-                    <PencilLine size={14} aria-hidden />
-                    Edit details
-                  </Button>
-                )
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="shrink-0 normal-case tracking-normal text-accent"
+                  onClick={() => setIsEditDialogOpen(true)}
+                >
+                  <PencilLine size={14} aria-hidden />
+                  Edit details
+                </Button>
               }
             >
-              {isEditing ? (
-                <ProfileDetailsForm
-                  profile={profileState.profile}
-                  onSaved={handleSaved}
-                  onCancel={() => setIsEditing(false)}
-                />
-              ) : (
-                <div className="grid gap-5">
-                  <section className="border-t border-border pt-4">
-                    <h3 className="mb-3 text-sm font-bold text-accent">Personal information</h3>
-                    <dl className="grid gap-4 sm:grid-cols-2">
-                  <DetailItem
-                    label="First name"
-                    value={profileState.profile.firstName}
-                  />
-                  <DetailItem
-                    label="Last name"
-                    value={profileState.profile.lastName}
-                  />
-                  <DetailItem
-                    label="Phone number"
-                    value={profileState.profile.phone}
-                  />
-                  <DetailItem label="Date of birth (read-only)" value={formatDateOfBirth(profileState.profile.dateOfBirth)} />
-                    </dl>
-                  </section>
-                  <section className="border-t border-border pt-4">
-                    <h3 className="mb-3 text-sm font-bold text-accent">Academic information</h3>
-                    <dl className="grid gap-4 sm:grid-cols-2">
-                  <DetailItem label="Class" value={profileState.profile.class} />
-                  <DetailItem
-                    label="Course"
-                    value={profileState.profile.course}
-                  />
-                  <DetailItem
-                    label="Year of study"
-                    value={profileState.profile.yearOfStudy}
-                  />
-                    </dl>
-                  </section>
-                </div>
-              )}
+              <div className="grid gap-5">
+                <section className="border-t border-border pt-4">
+                  <h3 className="mb-3 text-sm font-bold text-accent">Personal information</h3>
+                  <dl className="grid gap-4 sm:grid-cols-2">
+                    <DetailItem
+                      label="First name"
+                      value={profileState.profile.firstName}
+                    />
+                    <DetailItem
+                      label="Last name"
+                      value={profileState.profile.lastName}
+                    />
+                    <DetailItem
+                      label="Phone number"
+                      value={profileState.profile.phone}
+                    />
+                    <DetailItem
+                      label="Date of birth"
+                      value={formatDateOfBirth(profileState.profile.dateOfBirth)}
+                    />
+                  </dl>
+                </section>
+                <section className="border-t border-border pt-4">
+                  <h3 className="mb-3 text-sm font-bold text-accent">Academic information</h3>
+                  <dl className="grid gap-4 sm:grid-cols-2">
+                    <DetailItem label="Class" value={profileState.profile.class} />
+                    <DetailItem
+                      label="Course"
+                      value={profileState.profile.course}
+                    />
+                    <DetailItem
+                      label="Year of study"
+                      value={profileState.profile.yearOfStudy}
+                    />
+                  </dl>
+                </section>
+              </div>
             </ProfileSectionCard>
+
+            <ProfileEditDialog
+              profile={profileState.profile}
+              open={isEditDialogOpen}
+              onOpenChange={setIsEditDialogOpen}
+              onSaved={handleSaved}
+            />
 
           <EmailChangeCard
             email={profileState.profile.email}

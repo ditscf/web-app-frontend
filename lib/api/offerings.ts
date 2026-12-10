@@ -18,6 +18,10 @@ const offeringsListSchema = z.object({
   }),
   offerings: z.array(offeringSchema),
   totalTzs: z.number().int(),
+  page: z.number().int(),
+  pageSize: z.number().int(),
+  total: z.number().int(),
+  totalPages: z.number().int(),
 });
 
 const offeringChangedSchema = z.object({
@@ -43,12 +47,40 @@ const offeringRemovedSchema = z.object({
   removedAt: z.string(),
 });
 
+const offeringsSeriesSchema = z.object({
+  operativeYear: z.object({
+    id: z.string(),
+    label: z.string(),
+    status: yearStatusSchema,
+  }),
+  points: z.array(
+    z.object({
+      offeredOn: z.string(),
+      amountTzs: z.number().int(),
+    }),
+  ),
+});
+
 export type OfferingsList = z.infer<typeof offeringsListSchema>;
 export type OfferingView = z.infer<typeof offeringSchema>;
+export type OfferingsSeries = z.infer<typeof offeringsSeriesSchema>;
+export type OfferingSeriesPoint = OfferingsSeries['points'][number];
 
-export async function listOfferings(): Promise<OfferingsList> {
-  const { data } = await apiClient.get('/v1/offerings/list');
+export interface ListOfferingsParams {
+  page?: number;
+  pageSize?: number;
+}
+
+export async function listOfferings(
+  params: ListOfferingsParams = {},
+): Promise<OfferingsList> {
+  const { data } = await apiClient.get('/v1/offerings/list', { params });
   return parseResponse(offeringsListSchema, data);
+}
+
+export async function getOfferingsSeries(): Promise<OfferingsSeries> {
+  const { data } = await apiClient.get('/v1/offerings/series');
+  return parseResponse(offeringsSeriesSchema, data);
 }
 
 export async function upsertOffering(input: {

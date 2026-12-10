@@ -45,12 +45,12 @@ type LeadersState =
 const sinceFormat = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium' });
 
 const ministryStyles = new Map<string, { icon: typeof UsersRound; color: string; photo: string }>([
-  ['Dancers', { icon: Activity, color: '#0c203b', photo: '/ministry-dancers.webp' }],
-  ['Evangelists', { icon: Megaphone, color: '#214ac1', photo: '/ministry-evangelists.webp' }],
-  ['Instrumentalists', { icon: Music, color: '#10695d', photo: '/ministry-instrumentalists.webp' }],
-  ['Media Team', { icon: Camera, color: '#78305e', photo: '/ministry-media.webp' }],
-  ['Praise Team', { icon: Mic, color: '#a54c0a', photo: '/ministry-praise.webp' }],
-  ['Teachers of the Word', { icon: BookOpen, color: '#344e88', photo: '/ministry-teachers.webp' }],
+  ['Dancers', { icon: Activity, color: '#0c203b', photo: '/ministries/dancers.webp' }],
+  ['Evangelists', { icon: Megaphone, color: '#214ac1', photo: '/ministries/evangelists.webp' }],
+  ['Instrumentalists', { icon: Music, color: '#10695d', photo: '/ministries/instrumentalists.webp' }],
+  ['Media Team', { icon: Camera, color: '#78305e', photo: '/ministries/media.webp' }],
+  ['Praise Team', { icon: Mic, color: '#a54c0a', photo: '/ministries/praise.webp' }],
+  ['Teachers of the Word', { icon: BookOpen, color: '#344e88', photo: '/ministries/teachers.webp' }],
 ]);
 
 function SummaryStat({
@@ -283,7 +283,7 @@ export function MinistriesOverview() {
                   ownMinistryIds,
                 );
                 const hasLeader = item.leader !== null;
-                const { icon: MinistryIcon, color, photo } = ministryStyles.get(item.ministry.name) ?? { icon: UsersRound, color: '#104366', photo: '/event-album-cover.jpg' };
+                const { icon: MinistryIcon, color, photo } = ministryStyles.get(item.ministry.name) ?? { icon: UsersRound, color: '#104366', photo: '/images/events/album-cover.webp' };
 
                 return (
                   <li key={item.ministry.id}>

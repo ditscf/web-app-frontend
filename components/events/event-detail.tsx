@@ -1,7 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+} from 'react';
 import { toast } from 'sonner';
 import {
   useCurrentActor,
@@ -15,8 +22,11 @@ import {
 import { NoAccess } from '@/components/dashboard/no-access';
 import { ArrowLeft, CalendarDays, MapPin, UserRound } from 'lucide-react';
 import { AppointCommitteeDialog } from '@/components/events/appoint-committee-dialog';
-import { EventContributionsPanel } from '@/components/events/event-contributions';
-import { EventSessions } from '@/components/events/event-sessions';
+import {
+  EVENT_PARTICIPANTS_JOIN_ALL,
+  EventParticipantsTable,
+} from '@/components/events/event-participants-table';
+import { EventUpdates } from '@/components/events/event-updates';
 import { FellowshipIdField } from '@/components/ministries/fellowship-id-field';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -43,8 +53,11 @@ import {
   removeEventParticipant,
   updateEvent,
   withdrawFromEvent,
+  type EventParticipant,
   type EventParticipantLookup,
   type EventParticipants,
+  type EventParticipantsSortBy,
+  type EventParticipantsSortOrder,
   type EventRole,
   type EventSummary,
 } from '@/lib/api/events';
@@ -53,10 +66,8 @@ import {
   canCloseEvent,
   canCorrectOrArchiveEvent,
   canJoinEvents,
-  canManageEventAttendance,
-  canManageEventFinances,
+  canManageEventUpdates,
   canOperateEvent,
-  canViewEventFinances,
   canViewEvents,
 } from '@/lib/auth/access';
 import { FELLOWSHIP_ID_LENGTH, fellowshipIdSchema } from '@/lib/validation';
@@ -73,6 +84,8 @@ const COMMITTEE_ROLES: EventRole[] = [
   'EVENT_SECRETARY',
 ];
 
+const DEFAULT_PARTICIPANTS_PAGE_SIZE = 20;
+
 interface EventDetailProps {
   eventId: string;
 }
@@ -81,7 +94,22 @@ export function EventDetail({ eventId }: EventDetailProps) {
   const actor = useCurrentActor();
   const refreshActor = useRefreshCurrentActor();
   const [summary, setSummary] = useState<EventSummary | null>(null);
-  const [participants, setParticipants] = useState<EventParticipants | null>(null);
+  const [roster, setRoster] = useState<EventParticipants | null>(null);
+  const [ownParticipation, setOwnParticipation] = useState<EventParticipant | null>(
+    null,
+  );
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const [listLoading, setListLoading] = useState(false);
+  const [searchInput, setSearchInput] = useState('');
+  const [debouncedQ, setDebouncedQ] = useState('');
+  const [joinSourceFilter, setJoinSourceFilter] = useState<string>(
+    EVENT_PARTICIPANTS_JOIN_ALL,
+  );
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PARTICIPANTS_PAGE_SIZE);
+  const [sortBy, setSortBy] = useState<EventParticipantsSortBy>('lastName');
+  const [sortOrder, setSortOrder] = useState<EventParticipantsSortOrder>('asc');
+  const hasLoadedRoster = useRef(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isForbidden, setIsForbidden] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -115,14 +143,6 @@ export function EventDetail({ eventId }: EventDetailProps) {
     return false;
   }, [summary, canOperate, canCorrect]);
 
-  const ownParticipation = useMemo(() => {
-    if (!participants) return null;
-    return (
-      participants.participants.find((row) => row.personId === actor.personId) ??
-      null
-    );
-  }, [participants, actor.personId]);
-
   const canSelfJoin =
     canJoinEvents(actor) &&
     summary?.status === 'ACTIVE' &&
@@ -133,47 +153,45 @@ export function EventDetail({ eventId }: EventDetailProps) {
     summary?.status === 'ACTIVE' &&
     ownParticipation?.joinSource === 'SELF';
 
-  const canMutateAttendance = useMemo(() => {
+  const canMutateUpdates = useMemo(() => {
     if (!summary) return false;
-    if (summary.status === 'ACTIVE') return canManageEventAttendance(actor, eventId);
-    if (summary.status === 'CLOSED') return canCorrect;
-    return false;
-  }, [summary, actor, eventId, canCorrect]);
-
-  const canViewFinances = useMemo(() => {
-    if (!summary || summary.status === 'ARCHIVED') return false;
-    if (summary.status === 'CLOSED') {
-      return canViewEventFinances(actor, eventId) || canCorrect;
-    }
-    return canViewEventFinances(actor, eventId);
-  }, [summary, actor, eventId, canCorrect]);
-
-  const canMutateFinances = useMemo(() => {
-    if (!summary) return false;
-    if (summary.status === 'ACTIVE') return canManageEventFinances(actor, eventId);
+    if (summary.status === 'ACTIVE') return canManageEventUpdates(actor, eventId);
     if (summary.status === 'CLOSED') return canCorrect;
     return false;
   }, [summary, actor, eventId, canCorrect]);
 
   const canEditDetails = canMutateCommitteeParticipants;
 
+  const loadOwnParticipation = useCallback(async () => {
+    try {
+      const result = await listEventParticipants(eventId, {
+        q: actor.fellowshipId,
+        pageSize: 10,
+      });
+      setOwnParticipation(
+        result.participants.find((row) => row.personId === actor.personId) ?? null,
+      );
+    } catch {
+      setOwnParticipation(null);
+    }
+  }, [actor.fellowshipId, actor.personId, eventId]);
+
   const reload = useCallback(async () => {
     setIsLoading(true);
     setLoadError(null);
     try {
-      const [list, participantList] = await Promise.all([
-        listEvents(),
-        listEventParticipants(eventId),
-      ]);
+      const list = await listEvents();
       const found = list.events.find((item) => item.id === eventId) ?? null;
       if (!found) {
         setIsForbidden(true);
         return;
       }
       setSummary(found);
-      setParticipants(participantList);
       setNameDraft(found.name);
       setVenueDraft(found.venue ?? '');
+      await loadOwnParticipation();
+      hasLoadedRoster.current = false;
+      setLoadAttempt((attempt) => attempt + 1);
     } catch (error) {
       const apiError = toApiError(error);
       if (apiError.kind === 'unauthenticated') return;
@@ -185,7 +203,103 @@ export function EventDetail({ eventId }: EventDetailProps) {
     } finally {
       setIsLoading(false);
     }
-  }, [eventId]);
+  }, [eventId, loadOwnParticipation]);
+
+  useEffect(() => {
+    const handle = window.setTimeout(() => {
+      setDebouncedQ(searchInput.trim());
+    }, 300);
+    return () => window.clearTimeout(handle);
+  }, [searchInput]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [debouncedQ, joinSourceFilter]);
+
+  useEffect(() => {
+    if (!canView || !summary) return;
+    let isActive = true;
+    const refreshListOnly = hasLoadedRoster.current;
+    setListLoading(true);
+
+    listEventParticipants(eventId, {
+      q: debouncedQ || undefined,
+      joinSource:
+        joinSourceFilter === EVENT_PARTICIPANTS_JOIN_ALL
+          ? undefined
+          : (joinSourceFilter as 'SELF' | 'COMMITTEE'),
+      page,
+      pageSize,
+      sortBy,
+      sortOrder,
+    })
+      .then((participantList) => {
+        if (!isActive) return;
+        setRoster(participantList);
+        hasLoadedRoster.current = true;
+      })
+      .catch((error: unknown) => {
+        if (!isActive) return;
+        const apiError = toApiError(error);
+        if (apiError.kind === 'unauthenticated') return;
+        if (refreshListOnly) {
+          toast.error("We couldn't refresh the participant list", {
+            description: getUserFacingMessage(error),
+          });
+          return;
+        }
+        setLoadError(getUserFacingMessage(error));
+      })
+      .finally(() => {
+        if (isActive) setListLoading(false);
+      });
+
+    return () => {
+      isActive = false;
+    };
+  }, [
+    canView,
+    summary,
+    eventId,
+    loadAttempt,
+    debouncedQ,
+    joinSourceFilter,
+    page,
+    pageSize,
+    sortBy,
+    sortOrder,
+  ]);
+
+  const handleSortChange = useCallback(
+    (
+      nextSortBy: EventParticipantsSortBy,
+      nextSortOrder: EventParticipantsSortOrder,
+    ) => {
+      setSortBy(nextSortBy);
+      setSortOrder(nextSortOrder);
+      setPage(1);
+    },
+    [],
+  );
+
+  const handlePageSizeChange = useCallback((nextPageSize: number) => {
+    setPageSize(nextPageSize);
+    setPage(1);
+  }, []);
+
+  const hasActiveFilters =
+    searchInput.trim().length > 0 ||
+    joinSourceFilter !== EVENT_PARTICIPANTS_JOIN_ALL;
+
+  const filteredEmpty =
+    debouncedQ.length > 0 || joinSourceFilter !== EVENT_PARTICIPANTS_JOIN_ALL;
+
+  const handleResetFilters = useCallback(() => {
+    setSearchInput('');
+    setDebouncedQ('');
+    setJoinSourceFilter(EVENT_PARTICIPANTS_JOIN_ALL);
+    setPage(1);
+  }, []);
 
   useEffect(() => {
     if (!canView) return;
@@ -375,7 +489,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
     );
   }
 
-  if (loadError || !summary || !participants) {
+  if (loadError || !summary) {
     return (
       <DashboardPage>
         <ErrorState message={loadError ?? 'Event not found.'} onRetry={() => void reload()} />
@@ -492,19 +606,12 @@ export function EventDetail({ eventId }: EventDetailProps) {
             })}
           </CardContent>
         </Card>
-        <EventSessions
+        <EventUpdates
           eventId={eventId}
           eventStatus={summary.status}
-          canMutate={canMutateAttendance}
+          canMutate={canMutateUpdates}
         />
       </div>
-
-      <EventContributionsPanel
-        eventId={eventId}
-        eventStatus={summary.status}
-        canView={canViewFinances}
-        canMutate={canMutateFinances}
-      />
 
       <Card className={dashboardCardClassName}>
         <CardHeader>
@@ -552,43 +659,34 @@ export function EventDetail({ eventId }: EventDetailProps) {
             </form>
           ) : null}
 
-          {participants.participants.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No participants yet.</p>
-          ) : (
-            <ul className="divide-y divide-border">
-              {participants.participants.map((person) => (
-                <li
-                  key={person.personId}
-                  className="flex flex-wrap items-center justify-between gap-3 py-3"
-                >
-                  <div>
-                    <p className="font-medium">
-                      {person.firstName} {person.lastName}
-                    </p>
-                    <p className="text-sm text-muted-foreground">
-                      {person.fellowshipId} · {person.membershipStatus} ·{' '}
-                      {person.joinSource === 'COMMITTEE' ? 'Committee' : 'Joined'}
-                    </p>
-                  </div>
-                  {canMutateCommitteeParticipants ? (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() =>
-                        setRemoveTarget({
-                          fellowshipId: person.fellowshipId,
-                          name: `${person.firstName} ${person.lastName}`,
-                        })
-                      }
-                    >
-                      Remove
-                    </Button>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          )}
+          <EventParticipantsTable
+            rows={roster?.participants ?? []}
+            total={roster?.total ?? 0}
+            page={roster?.page ?? page}
+            pageSize={roster?.pageSize ?? pageSize}
+            totalPages={roster?.totalPages ?? 0}
+            sortBy={sortBy}
+            sortOrder={sortOrder}
+            searchInput={searchInput}
+            joinSourceFilter={joinSourceFilter}
+            hasActiveFilters={hasActiveFilters}
+            filteredEmpty={filteredEmpty}
+            onSearchInputChange={setSearchInput}
+            onJoinSourceFilterChange={setJoinSourceFilter}
+            onResetFilters={handleResetFilters}
+            isLoading={listLoading}
+            canRemove={canMutateCommitteeParticipants}
+            isWorking={isAdding || isLookingUp}
+            onPageChange={setPage}
+            onPageSizeChange={handlePageSizeChange}
+            onSortChange={handleSortChange}
+            onRemove={(participant) =>
+              setRemoveTarget({
+                fellowshipId: participant.fellowshipId,
+                name: `${participant.firstName} ${participant.lastName}`,
+              })
+            }
+          />
         </CardContent>
       </Card>
 

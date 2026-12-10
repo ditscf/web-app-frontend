@@ -8,7 +8,7 @@ Consumes backend roadmap step 13. Business rules: backend `docs/design/graduatio
 | --- | --- | --- |
 | `/dashboard/graduation` | Chairman, Graduation Chairman, or eligible / pending applicant (`canViewGraduation`) | Appoint Graduation Chairman; Apply / Cancel; pending Confirm / Reject |
 
-Nav: Graduation item in `components/dashboard/sidebar.tsx`, visible when `canViewGraduation`.
+No sidebar entry; graduation is reached from the Events flow (direct URL `/dashboard/graduation` still works for bookmarks and deep links).
 
 ## API helpers
 

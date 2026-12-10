@@ -78,7 +78,29 @@ const participantsListSchema = z.object({
     venue: z.string().nullable(),
   }),
   participants: z.array(participantSchema),
+  page: z.number().int().positive(),
+  pageSize: z.number().int().positive(),
+  total: z.number().int().nonnegative(),
+  totalPages: z.number().int().nonnegative(),
 });
+
+export type EventParticipantsSortBy =
+  | 'lastName'
+  | 'fellowshipId'
+  | 'membershipStatus'
+  | 'joinSource'
+  | 'since';
+export type EventParticipantsSortOrder = 'asc' | 'desc';
+export type EventParticipantJoinSource = z.infer<typeof joinSourceSchema>;
+
+export interface EventParticipantsListParams {
+  q?: string;
+  joinSource?: EventParticipantJoinSource;
+  page?: number;
+  pageSize?: number;
+  sortBy?: EventParticipantsSortBy;
+  sortOrder?: EventParticipantsSortOrder;
+}
 
 const participantLookupSchema = z.object({
   personId: z.string(),
@@ -116,6 +138,7 @@ export type EventStatus = z.infer<typeof eventStatusSchema>;
 export type EventSummary = z.infer<typeof eventSummarySchema>;
 export type EventsList = z.infer<typeof eventsListSchema>;
 export type CommitteeAppointment = z.infer<typeof committeeAppointmentSchema>;
+export type EventParticipant = z.infer<typeof participantSchema>;
 export type EventParticipants = z.infer<typeof participantsListSchema>;
 export type EventParticipantLookup = z.infer<typeof participantLookupSchema>;
 
@@ -154,9 +177,20 @@ export async function lookupEventParticipant(
   return parseResponse(participantLookupSchema, data);
 }
 
-export async function listEventParticipants(eventId: string): Promise<EventParticipants> {
+export async function listEventParticipants(
+  eventId: string,
+  params: EventParticipantsListParams = {},
+): Promise<EventParticipants> {
+  const query: Record<string, string> = {};
+  if (params.q) query.q = params.q;
+  if (params.joinSource) query.joinSource = params.joinSource;
+  if (params.page != null) query.page = String(params.page);
+  if (params.pageSize != null) query.pageSize = String(params.pageSize);
+  if (params.sortBy) query.sortBy = params.sortBy;
+  if (params.sortOrder) query.sortOrder = params.sortOrder;
   const { data } = await apiClient.get(
     `/v1/events/${encodeURIComponent(eventId)}/participants/list`,
+    { params: query },
   );
   return parseResponse(participantsListSchema, data);
 }
@@ -219,133 +253,67 @@ export async function archiveEvent(eventId: string): Promise<z.infer<typeof stat
   return parseResponse(statusChangeSchema, data);
 }
 
-const sessionViewSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  heldOn: z.string(),
-  presentCount: z.number().int().nonnegative(),
-});
-
-const sessionsListSchema = z.object({
-  event: z.object({ id: z.string(), name: z.string(), status: eventStatusSchema }),
-  sessions: z.array(sessionViewSchema),
-});
-
-const sessionChangedSchema = z.object({
-  event: z.object({ id: z.string(), name: z.string(), status: eventStatusSchema }),
-  session: z.object({ id: z.string(), name: z.string(), heldOn: z.string() }),
-});
-
-const sessionRemovedSchema = z.object({
-  event: z.object({ id: z.string(), name: z.string() }),
-  session: z.object({ id: z.string(), name: z.string() }),
-  removedAt: z.string(),
-});
-
-const sessionAttendancePersonSchema = z.object({
+const eventUpdateAuthorSchema = z.object({
   personId: z.string(),
   fellowshipId: z.string(),
   firstName: z.string(),
   lastName: z.string(),
-  membershipStatus: z.enum(['ACTIVE', 'ASSOCIATE']),
-  present: z.boolean(),
 });
 
-const sessionAttendanceSchema = z.object({
+const eventUpdateSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  body: z.string(),
+  author: eventUpdateAuthorSchema,
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+
+const eventUpdatesListSchema = z.object({
   event: z.object({ id: z.string(), name: z.string(), status: eventStatusSchema }),
-  session: z.object({ id: z.string(), name: z.string(), heldOn: z.string() }),
-  participants: z.array(sessionAttendancePersonSchema),
-  presentCount: z.number().int().nonnegative(),
+  updates: z.array(eventUpdateSchema),
 });
 
-const attendanceMarkChangedSchema = z.object({
+const eventUpdateChangedSchema = z.object({
+  event: z.object({ id: z.string(), name: z.string(), status: eventStatusSchema }),
+  update: eventUpdateSchema,
+});
+
+const eventUpdateRemovedSchema = z.object({
   event: z.object({ id: z.string(), name: z.string() }),
-  session: z.object({ id: z.string(), name: z.string() }),
-  person: z.object({
-    personId: z.string(),
-    fellowshipId: z.string(),
-    firstName: z.string(),
-    lastName: z.string(),
-  }),
-  present: z.boolean(),
+  update: z.object({ id: z.string(), title: z.string() }),
+  removedAt: z.string(),
 });
 
-export type EventSessionsList = z.infer<typeof sessionsListSchema>;
-export type EventSessionView = z.infer<typeof sessionViewSchema>;
-export type SessionAttendance = z.infer<typeof sessionAttendanceSchema>;
+export type EventUpdate = z.infer<typeof eventUpdateSchema>;
+export type EventUpdatesList = z.infer<typeof eventUpdatesListSchema>;
 
-export async function listEventSessions(eventId: string): Promise<EventSessionsList> {
+export async function listEventUpdates(eventId: string): Promise<EventUpdatesList> {
   const { data } = await apiClient.get(
-    `/v1/events/${encodeURIComponent(eventId)}/sessions/list`,
+    `/v1/events/${encodeURIComponent(eventId)}/updates/list`,
   );
-  return parseResponse(sessionsListSchema, data);
+  return parseResponse(eventUpdatesListSchema, data);
 }
 
-export async function createEventSession(
+export async function createEventUpdate(
   eventId: string,
-  input: { name: string; heldOn: string },
-): Promise<z.infer<typeof sessionChangedSchema>> {
+  input: { title: string; body: string },
+): Promise<z.infer<typeof eventUpdateChangedSchema>> {
   const { data } = await apiClient.post(
-    `/v1/events/${encodeURIComponent(eventId)}/sessions/new`,
+    `/v1/events/${encodeURIComponent(eventId)}/updates/new`,
     input,
   );
-  return parseResponse(sessionChangedSchema, data);
+  return parseResponse(eventUpdateChangedSchema, data);
 }
 
-export async function updateEventSession(
+export async function removeEventUpdate(
   eventId: string,
-  sessionId: string,
-  input: { name?: string; heldOn?: string },
-): Promise<z.infer<typeof sessionChangedSchema>> {
-  const { data } = await apiClient.patch(
-    `/v1/events/${encodeURIComponent(eventId)}/sessions/${encodeURIComponent(sessionId)}`,
-    input,
-  );
-  return parseResponse(sessionChangedSchema, data);
-}
-
-export async function removeEventSession(
-  eventId: string,
-  sessionId: string,
-): Promise<z.infer<typeof sessionRemovedSchema>> {
+  updateId: string,
+): Promise<z.infer<typeof eventUpdateRemovedSchema>> {
   const { data } = await apiClient.post(
-    `/v1/events/${encodeURIComponent(eventId)}/sessions/${encodeURIComponent(sessionId)}/remove`,
+    `/v1/events/${encodeURIComponent(eventId)}/updates/${encodeURIComponent(updateId)}/remove`,
   );
-  return parseResponse(sessionRemovedSchema, data);
-}
-
-export async function listSessionAttendance(
-  eventId: string,
-  sessionId: string,
-): Promise<SessionAttendance> {
-  const { data } = await apiClient.get(
-    `/v1/events/${encodeURIComponent(eventId)}/sessions/${encodeURIComponent(sessionId)}/attendance`,
-  );
-  return parseResponse(sessionAttendanceSchema, data);
-}
-
-export async function markSessionAttendance(
-  eventId: string,
-  sessionId: string,
-  fellowshipId: string,
-): Promise<z.infer<typeof attendanceMarkChangedSchema>> {
-  const { data } = await apiClient.post(
-    `/v1/events/${encodeURIComponent(eventId)}/sessions/${encodeURIComponent(sessionId)}/attendance/mark`,
-    { fellowshipId },
-  );
-  return parseResponse(attendanceMarkChangedSchema, data);
-}
-
-export async function unmarkSessionAttendance(
-  eventId: string,
-  sessionId: string,
-  fellowshipId: string,
-): Promise<z.infer<typeof attendanceMarkChangedSchema>> {
-  const { data } = await apiClient.post(
-    `/v1/events/${encodeURIComponent(eventId)}/sessions/${encodeURIComponent(sessionId)}/attendance/unmark`,
-    { fellowshipId },
-  );
-  return parseResponse(attendanceMarkChangedSchema, data);
+  return parseResponse(eventUpdateRemovedSchema, data);
 }
 
 const contributionPaymentSchema = z.object({

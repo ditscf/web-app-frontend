@@ -25,7 +25,7 @@ Each step follows the same loop: inspect, make the smallest change, verify, repo
 | Event Management (create, committee, participants, close, archive) | `docs/design/events.md` |
 | Event attendance (sessions, present-only marks) | `docs/design/events.md` |
 | Officer member directory (name + Fellowship ID, search/filters, composition charts) | `docs/design/member-directory.md` |
-| Event contributions (pledges and payments ledger) | `docs/design/events.md` |
+| Event contributions (pledges and payments ledger) | V2 UI — APIs done; ledger removed from event detail Dec 2026 |
 | Fellowship offerings (anonymous daily totals) | `docs/design/offerings.md` |
 | Fellowship year closure and archive | `docs/design/year-closure.md` |
 | Graduation and event self-join / committee join source | `docs/design/graduation.md`, `docs/design/events.md` |
@@ -259,7 +259,7 @@ Consumed backend roadmap step 11. Scope: per-participant pledges and payments (w
 
 ### Visibility
 
-`canViewEventFinances` / `canManageEventFinances` in `lib/auth/access.ts`. UI: `components/events/event-contributions.tsx` on the event detail page.
+`canViewEventFinances` / `canManageEventFinances` in `lib/auth/access.ts`. **UI removed** from event detail (V2); API client remains in `lib/api/events.ts`.
 
 ## Phase record: Fellowship offerings (done 2026-11-18)
 
@@ -311,7 +311,7 @@ Consumed backend roadmap step 13. Scope: Graduation Chairman appointment, member
 
 ### Visibility
 
-`canViewGraduation` / `canAppointGraduationChairman` / `canDecideGraduation` / `canJoinEvents` in `lib/auth/access.ts`. Nav: Graduation → `/dashboard/graduation`.
+`canViewGraduation` / `canAppointGraduationChairman` / `canDecideGraduation` / `canJoinEvents` in `lib/auth/access.ts`. Graduation UI at `/dashboard/graduation` (from Events, not the sidebar).
 
 ## Blocked: waiting for backend endpoints
 

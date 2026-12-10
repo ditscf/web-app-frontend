@@ -15,26 +15,27 @@ import {
 import type { IconType } from 'react-icons';
 import { FaInstagram, FaYoutube } from 'react-icons/fa';
 import type { StaticImageData } from 'next/image';
-import praiseWorshipImage from '@/public/09.jpg';
-import mediaTeamImage from '@/public/01.jpg';
-import dancersMinistryImage from '@/public/02.jpg';
-import evangelism from '@/public/evangelism.jpg';
-import teacher from '@/public/preacher2.jpg';
-import instrumentalists from '@/public/instrumentalists.jpeg';
-import chairperson from '@/public/Chairperson.jpg';
-import viceChairperson from '@/public/ViceChairperson.jpg';
-import secretary from '@/public/secretary.jpg';
-import viceSecretary from '@/public/viceSecretary.jpg';
-import treasurer from '@/public/Treasurer.jpg';
-import mjombaImage from '@/public/togthr.jpg';
-import ditscfLogo from '@/public/ditscf.png';
-import togetherPost from '@/public/togetherInPraise.jpeg';
-import pic01 from '@/public/06.jpeg';
-import pic02 from '@/public/07.jpeg';
-import pic04 from '@/public/09.jpg';
-import pic07 from '@/public/12.jpeg';
-import pic08 from '@/public/13.jpeg';
-import pic09 from '@/public/14.jpeg';
+import praiseWorshipImage from '@/public/images/landing/praise-worship.webp';
+import galleryWorshipImage from '@/public/images/gallery/praise-worship.webp';
+import mediaTeamImage from '@/public/images/landing/media-team.webp';
+import dancersMinistryImage from '@/public/images/landing/dancers-ministry.webp';
+import evangelism from '@/public/images/landing/evangelism.webp';
+import teacher from '@/public/images/landing/teachers-word.webp';
+import instrumentalists from '@/public/images/landing/instrumentalists.webp';
+import chairperson from '@/public/images/leadership/chairperson.webp';
+import viceChairperson from '@/public/images/leadership/vice-chairperson.webp';
+import secretary from '@/public/images/leadership/general-secretary.webp';
+import viceSecretary from '@/public/images/leadership/vice-general-secretary.webp';
+import treasurer from '@/public/images/leadership/treasurer.webp';
+import outreachImage from '@/public/images/gallery/outreach.webp';
+import ditscfLogo from '@/public/brand/ditscf-logo.png';
+import togetherPost from '@/public/images/events/together-in-praise.webp';
+import galleryPrayerImage from '@/public/images/gallery/prayer.webp';
+import heroCommunityImage from '@/public/images/hero/community.webp';
+import aboutImageSrc from '@/public/images/landing/about.webp';
+import galleryConferencesImage from '@/public/images/gallery/conferences.webp';
+import galleryFellowshipImage from '@/public/images/gallery/fellowship.webp';
+import galleryLeadershipImage from '@/public/images/gallery/leadership.webp';
 
 export type Stat = {
   label: string;
@@ -91,9 +92,18 @@ export const ditscfLogoImage = ditscfLogo;
 
 export const navItems = ['About', 'Ministries', 'Events', 'Platform'] as const;
 
-export const heroImages = [pic01, pic02, mediaTeamImage];
+export const heroImages = [galleryPrayerImage, heroCommunityImage, mediaTeamImage];
 
-export const aboutImage = pic04;
+export const aboutImage = aboutImageSrc;
+
+/** Background URLs for event cards and similar full-bleed placeholders */
+export const eventPhotoUrls = [
+  '/images/events/album-cover.webp',
+  '/images/gallery/outreach.webp',
+  '/images/landing/about.webp',
+  '/images/gallery/prayer.webp',
+  '/images/gallery/conferences.webp',
+] as const;
 
 export const heroStats: Stat[] = [
   { label: 'Students Reached', value: 2500 },
@@ -195,7 +205,7 @@ export const featuredEvent = {
   image: togetherPost,
   description:
     'A campus-wide worship experience gathering students for praise, prayer, testimony, and surrender to Christ.',
-  schedule: '3rd July, 2026 0800 - till dawn',
+  schedule: '8th Jan, 20287 0800 - till dawn',
 };
 
 export const testimonials: Testimonial[] = [
@@ -233,43 +243,43 @@ export const attendanceBars = [38, 58, 46, 72, 88, 64, 96];
 export const leaders: Leader[] = [
   {
     role: 'Chairman',
-    name: 'Adriano Chalema',
+    name: 'Godbless Kalist',
     text: 'Spiritual direction, unity, and vision alignment',
     image: chairperson,
   },
   {
     role: 'Vice Chairman',
-    name: 'Emmanuel Magubu',
+    name: 'Peaceness Frederick',
     text: 'Ministry operations and team coordination',
     image: viceChairperson,
   },
   {
     role: 'General Secretary',
-    name: 'Godbless Kalist',
+    name: 'Martin Joseph',
     text: 'Records, communication, and governance',
     image: secretary,
   },
   {
     role: 'Vice General Secretary',
-    name: 'Mary Sonelo',
+    name: 'Jephter Maguru',
     text: 'Member follow-up and documentation',
     image: viceSecretary,
   },
   {
     role: 'Treasurer',
-    name: 'Naomi K.',
+    name: 'Naomi Mollel',
     text: 'Finance stewardship and accountability',
     image: treasurer,
   },
 ];
 
 export const gallery: GalleryItem[] = [
-  { label: 'Worship', image: praiseWorshipImage },
-  { label: 'Prayer', image: pic01 },
-  { label: 'Outreach', image: mjombaImage },
-  { label: 'Conferences', image: pic07 },
-  { label: 'Fellowship', image: pic08 },
-  { label: 'Leadership', image: pic09 },
+  { label: 'Praise & Worship', image: galleryWorshipImage },
+  { label: 'Prayer', image: galleryPrayerImage },
+  { label: 'Outreach', image: outreachImage },
+  { label: 'Conferences', image: galleryConferencesImage },
+  { label: 'Fellowship', image: galleryFellowshipImage },
+  { label: 'Leadership', image: galleryLeadershipImage },
 ];
 
 export const impactStats: Stat[] = [
