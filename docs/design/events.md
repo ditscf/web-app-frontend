@@ -36,7 +36,7 @@ In `lib/auth/access.ts`:
 
 - **Create:** Chairman enters name and optional venue. Event starts ACTIVE.
 - **Committee:** Active-member lookup (`GET /v1/members/lookup/:fellowshipId`), then confirm. Associates are refused by that lookup. After appoint, `refresh()` so `/auth/me` event roles update. Appoint also creates a `COMMITTEE` participant.
-- **Participants:** Paginated roster (`EventParticipantsTable`): search, filter by participation (Joined / Committee), sort, pagination, clear filters. Any onboarded member may read the list. Members see **Join** / **Withdraw** when eligible (own status via Fellowship ID lookup on the list API). Event Chairman (ACTIVE) or Vice Chairman (CLOSED) add/remove **committee** participants via Fellowship ID lookup — always `COMMITTEE`.
+- **Participants:** Members without leadership or event-committee roles see **Join** / **Withdraw** only (`GET …/participants/me`). The paginated roster (`EventParticipantsTable`) is for fellowship Chairman or Vice Chairman and that event’s committee (`canViewEventParticipantRoster`). Event Chairman (ACTIVE) or Vice Chairman (CLOSED) add/remove **committee** participants via Fellowship ID lookup — always `COMMITTEE`.
 - **Updates:** Committee posts (title + message) on the event for participants. Event Chairman, Secretary, or Treasurer while ACTIVE; Vice Chairman while CLOSED. Any onboarded member may read.
 - **ACTIVE:** Event Chairman may edit name/venue, add/remove committee participants, and close.
 - **CLOSED:** Vice Chairman may correct name/venue/committee participants, updates, and archive.

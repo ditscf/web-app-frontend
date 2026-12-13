@@ -192,11 +192,11 @@ export const ministries: Ministry[] = [
 
 export const events = [
   'Together in Praise & Worship',
-  'Gospel Outreach Missions',
+  'Gospel Outreaches & Missions',
   'Prayer Camps',
   'Overnight Prayer Meetings',
   'Leadership Conferences',
-  'Bible Study Conferences',
+  'Bible Study Competitions',
   'Community Service Activities',
 ];
 

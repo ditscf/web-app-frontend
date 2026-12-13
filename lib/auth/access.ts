@@ -228,6 +228,19 @@ export function canCloseEvent(actor: ActorProfile, eventId: string): boolean {
   return canOperateEvent(actor, eventId);
 }
 
+/** Mirrors `event.viewParticipants` for a specific event. */
+export function canViewEventParticipantRoster(actor: ActorProfile, eventId: string): boolean {
+  return (
+    actor.onboardingCompleted &&
+    actor.operativeYear !== null &&
+    (isChairman(actor) ||
+      actor.responsibilities.offices.includes('VICE_CHAIRMAN') ||
+      holdsEventRole(actor, eventId, 'EVENT_CHAIRMAN') ||
+      holdsEventRole(actor, eventId, 'EVENT_SECRETARY') ||
+      holdsEventRole(actor, eventId, 'EVENT_TREASURER'))
+  );
+}
+
 /** Mirrors `event.manageUpdates` for a specific event. */
 export function canManageEventUpdates(actor: ActorProfile, eventId: string): boolean {
   return (
