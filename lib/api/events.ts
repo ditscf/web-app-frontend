@@ -70,6 +70,22 @@ const participantSchema = z.object({
   since: z.string().optional(),
 });
 
+const participantMeSchema = z.object({
+  event: z.object({
+    id: z.string(),
+    name: z.string(),
+    status: eventStatusSchema,
+  }),
+  participation: z
+    .object({
+      personId: z.string(),
+      fellowshipId: z.string(),
+      joinSource: joinSourceSchema,
+      since: z.string(),
+    })
+    .nullable(),
+});
+
 const participantsListSchema = z.object({
   event: z.object({
     id: z.string(),
@@ -175,6 +191,15 @@ export async function lookupEventParticipant(
     `/v1/events/${encodeURIComponent(eventId)}/participants/lookup/${encodeURIComponent(fellowshipId)}`,
   );
   return parseResponse(participantLookupSchema, data);
+}
+
+export async function getEventParticipantMe(
+  eventId: string,
+): Promise<z.infer<typeof participantMeSchema>> {
+  const { data } = await apiClient.get(
+    `/v1/events/${encodeURIComponent(eventId)}/participants/me`,
+  );
+  return parseResponse(participantMeSchema, data);
 }
 
 export async function listEventParticipants(

@@ -1,9 +1,22 @@
 'use client';
 
-import { useId, useMemo } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { Area, CartesianGrid, ComposedChart, XAxis, YAxis } from 'recharts';
 import { dashboardCardClassName } from '@/components/dashboard/dashboard-page';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import {
+  filterOfferingSeriesByRange,
+  getOfferingChartRangeLabel,
+  OFFERING_CHART_RANGE_OPTIONS,
+  type OfferingChartRange,
+} from '@/lib/offerings-chart-range';
 import {
   ChartContainer,
   ChartTooltip,
@@ -81,7 +94,14 @@ export function OfferingsDailyChart({
   points: OfferingSeriesPoint[];
   isLoading: boolean;
 }) {
-  const data = useMemo(() => buildChartRows(points), [points]);
+  const [range, setRange] = useState<OfferingChartRange>('365d');
+
+  const filteredPoints = useMemo(
+    () => filterOfferingSeriesByRange(points, range),
+    [points, range],
+  );
+
+  const data = useMemo(() => buildChartRows(filteredPoints), [filteredPoints]);
   const maxAmount = useMemo(
     () => data.reduce((max, row) => Math.max(max, row.amountTzs), 0),
     [data],
@@ -103,23 +123,53 @@ export function OfferingsDailyChart({
               offerings move up or down across the fellowship year.
             </p>
           </div>
-          {!isLoading && dayCount > 0 ? (
-            <p className="text-sm text-muted-foreground">
-              <span className="text-2xl font-semibold tabular-nums text-foreground">
-                {dayCount}
-              </span>{' '}
-              {dayCount === 1 ? 'day recorded' : 'days recorded'}
-            </p>
-          ) : null}
+          <div className="flex flex-col items-stretch gap-3 sm:items-end">
+            <div className="flex flex-col gap-1.5 sm:items-end">
+              <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                Time frame
+              </span>
+              <Select
+                value={range}
+                onValueChange={(value) => setRange(value as OfferingChartRange)}
+              >
+                <SelectTrigger
+                  className="w-full min-w-[9.5rem] sm:w-[10.5rem]"
+                  aria-label="Chart time frame"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {OFFERING_CHART_RANGE_OPTIONS.map((option) => (
+                    <SelectItem key={option.value} value={option.value}>
+                      {option.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            {!isLoading && points.length > 0 ? (
+              <p className="text-sm text-muted-foreground">
+                <span className="text-2xl font-semibold tabular-nums text-foreground">
+                  {dayCount}
+                </span>{' '}
+                {dayCount === 1 ? 'day' : 'days'} in {getOfferingChartRangeLabel(range).toLowerCase()}
+              </p>
+            ) : null}
+          </div>
         </div>
       </CardHeader>
 
       <CardContent className="pt-5">
         {isLoading ? (
           <p className="text-sm text-muted-foreground">Loading chart…</p>
-        ) : dayCount === 0 ? (
+        ) : points.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             No offerings to chart yet. Add a daily total to see it here.
+          </p>
+        ) : dayCount === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            No offerings in the selected time frame. Try a longer period or add a
+            daily total.
           </p>
         ) : (
           <ChartContainer

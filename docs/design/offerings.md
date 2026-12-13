@@ -26,7 +26,7 @@ In `lib/auth/access.ts`:
 
 ## UI behaviour
 
-- Line chart (`components/offerings/offerings-daily-chart.tsx`) of every daily amount in the year (oldest to newest), via `GET /v1/offerings/series`.
+- Line chart (`components/offerings/offerings-daily-chart.tsx`) of daily amounts (oldest to newest in the chosen window), via `GET /v1/offerings/series`. Time frame filter: weekly, monthly, 3 months, 6 months, or 1 year (rolling, UTC, ending today).
 - List offerings for the operative year, newest date first, with a year-wide total and paginated daily rows.
 - **Add offering** (page header, when the actor may mutate) opens a modal: date (`YYYY-MM-DD`) + amount (whole TZS). **Edit** uses the same modal. Upsert replaces that day’s amount.
 - Remove a mistaken day when the actor may mutate.

@@ -276,7 +276,7 @@ export function MinistriesOverview() {
 
           {ministries.length > 0 ? (
             <ul className="grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {ministries.map((item) => {
+              {ministries.map((item, index) => {
                 const canOpenMembers = canViewMinistryMembers(
                   actor,
                   item.ministry.id,
@@ -294,7 +294,14 @@ export function MinistriesOverview() {
                       )}
                     >
                         <div style={{ backgroundColor: color }} className="relative isolate flex min-h-32 overflow-hidden flex-col items-start justify-between gap-5 p-4 text-white">
-                          <Image src={photo} alt="" fill sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" className="-z-20 object-cover object-[center_40%]" />
+                          <Image
+                            src={photo}
+                            alt=""
+                            fill
+                            sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                            className="-z-20 object-cover object-[center_40%]"
+                            priority={index < 3}
+                          />
                           <span aria-hidden className="absolute inset-0 -z-10" style={{ background: `linear-gradient(110deg, ${color}dd, ${color}30), linear-gradient(to top, #061320d9, transparent 75%)` }} />
                           <span className="grid size-9 place-items-center rounded-lg bg-white/20"><MinistryIcon size={19} aria-hidden /></span>
                           <h3 className="relative text-lg leading-tight font-semibold tracking-tight text-white">

@@ -47,6 +47,7 @@ import {
   archiveEvent,
   closeEvent,
   joinEvent,
+  getEventParticipantMe,
   listEventParticipants,
   listEvents,
   lookupEventParticipant,
@@ -68,6 +69,7 @@ import {
   canJoinEvents,
   canManageEventUpdates,
   canOperateEvent,
+  canViewEventParticipantRoster,
   canViewEvents,
 } from '@/lib/auth/access';
 import { FELLOWSHIP_ID_LENGTH, fellowshipIdSchema } from '@/lib/validation';
@@ -131,6 +133,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
   const [isSavingDetails, setIsSavingDetails] = useState(false);
 
   const canView = canViewEvents(actor);
+  const canViewParticipantRoster = canViewEventParticipantRoster(actor, eventId);
   const canOperate = canOperateEvent(actor, eventId);
   const canCorrect = canCorrectOrArchiveEvent(actor);
   const canAppoint = canAppointEventCommittee(actor);
@@ -164,17 +167,24 @@ export function EventDetail({ eventId }: EventDetailProps) {
 
   const loadOwnParticipation = useCallback(async () => {
     try {
-      const result = await listEventParticipants(eventId, {
-        q: actor.fellowshipId,
-        pageSize: 10,
-      });
+      const result = await getEventParticipantMe(eventId);
       setOwnParticipation(
-        result.participants.find((row) => row.personId === actor.personId) ?? null,
+        result.participation
+          ? {
+              personId: result.participation.personId,
+              fellowshipId: result.participation.fellowshipId,
+              firstName: actor.firstName,
+              lastName: actor.lastName,
+              membershipStatus: actor.membershipStatus,
+              joinSource: result.participation.joinSource,
+              since: result.participation.since,
+            }
+          : null,
       );
     } catch {
       setOwnParticipation(null);
     }
-  }, [actor.fellowshipId, actor.personId, eventId]);
+  }, [actor.firstName, actor.lastName, actor.membershipStatus, eventId]);
 
   const reload = useCallback(async () => {
     setIsLoading(true);
@@ -217,7 +227,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
   }, [debouncedQ, joinSourceFilter]);
 
   useEffect(() => {
-    if (!canView || !summary) return;
+    if (!canView || !summary || !canViewParticipantRoster) return;
     let isActive = true;
     const refreshListOnly = hasLoadedRoster.current;
     setListLoading(true);
@@ -259,6 +269,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
     };
   }, [
     canView,
+    canViewParticipantRoster,
     summary,
     eventId,
     loadAttempt,
@@ -659,34 +670,36 @@ export function EventDetail({ eventId }: EventDetailProps) {
             </form>
           ) : null}
 
-          <EventParticipantsTable
-            rows={roster?.participants ?? []}
-            total={roster?.total ?? 0}
-            page={roster?.page ?? page}
-            pageSize={roster?.pageSize ?? pageSize}
-            totalPages={roster?.totalPages ?? 0}
-            sortBy={sortBy}
-            sortOrder={sortOrder}
-            searchInput={searchInput}
-            joinSourceFilter={joinSourceFilter}
-            hasActiveFilters={hasActiveFilters}
-            filteredEmpty={filteredEmpty}
-            onSearchInputChange={setSearchInput}
-            onJoinSourceFilterChange={setJoinSourceFilter}
-            onResetFilters={handleResetFilters}
-            isLoading={listLoading}
-            canRemove={canMutateCommitteeParticipants}
-            isWorking={isAdding || isLookingUp}
-            onPageChange={setPage}
-            onPageSizeChange={handlePageSizeChange}
-            onSortChange={handleSortChange}
-            onRemove={(participant) =>
-              setRemoveTarget({
-                fellowshipId: participant.fellowshipId,
-                name: `${participant.firstName} ${participant.lastName}`,
-              })
-            }
-          />
+          {canViewParticipantRoster ? (
+            <EventParticipantsTable
+              rows={roster?.participants ?? []}
+              total={roster?.total ?? 0}
+              page={roster?.page ?? page}
+              pageSize={roster?.pageSize ?? pageSize}
+              totalPages={roster?.totalPages ?? 0}
+              sortBy={sortBy}
+              sortOrder={sortOrder}
+              searchInput={searchInput}
+              joinSourceFilter={joinSourceFilter}
+              hasActiveFilters={hasActiveFilters}
+              filteredEmpty={filteredEmpty}
+              onSearchInputChange={setSearchInput}
+              onJoinSourceFilterChange={setJoinSourceFilter}
+              onResetFilters={handleResetFilters}
+              isLoading={listLoading}
+              canRemove={canMutateCommitteeParticipants}
+              isWorking={isAdding || isLookingUp}
+              onPageChange={setPage}
+              onPageSizeChange={handlePageSizeChange}
+              onSortChange={handleSortChange}
+              onRemove={(participant) =>
+                setRemoveTarget({
+                  fellowshipId: participant.fellowshipId,
+                  name: `${participant.firstName} ${participant.lastName}`,
+                })
+              }
+            />
+          ) : null}
         </CardContent>
       </Card>
 
