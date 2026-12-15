@@ -44,6 +44,7 @@ export const coursesByStudyClass: Record<StudyClass, readonly string[]> = {
   ],
 };
 
+/** Academic intake years (e.g. 2025/2026), not fellowship year or “Year 1 / Year 2”. */
 export const yearsOfStudy = [
   '2020/2021',
   '2021/2022',
@@ -53,6 +54,13 @@ export const yearsOfStudy = [
   '2025/2026',
   '2026/2027',
 ] as const;
+
+/** Stored as `yearOfStudy` in the API — intake academic year, not “Year 1 / Year 2”. */
+export const yearOfStudyJoinedLabel = 'Intake year';
+export const yearOfStudyJoinedHint =
+  'The academic year you started your programme';
+export const yearOfStudyJoinedPlaceholder = 'Choose intake year';
+export const yearOfStudyJoinedError = 'Choose the intake year you joined DIT.';
 
 export const ministryOptions = [
   'Praise Team',

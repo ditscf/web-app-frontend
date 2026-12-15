@@ -48,8 +48,19 @@ function columnSorted(
   return sortBy === column ? sortOrder : false;
 }
 
-function joinSourceLabel(joinSource: EventParticipant['joinSource']): string {
-  return joinSource === 'COMMITTEE' ? 'Committee' : 'Joined';
+function participationLabel(row: EventParticipant): string {
+  if (row.attendeeKind === 'GUEST') return 'Guest';
+  if (row.joinSource === 'COMMITTEE') return 'Committee';
+  return 'Joined';
+}
+
+function statusLabel(row: EventParticipant): string {
+  if (row.attendeeKind === 'GUEST') return 'Guest';
+  return row.membershipStatus ?? '—';
+}
+
+function typeLabel(row: EventParticipant): string {
+  return row.attendeeKind === 'GUEST' ? 'Guest' : 'Member';
 }
 
 export function createEventParticipantsColumns(options: {
@@ -72,10 +83,25 @@ export function createEventParticipantsColumns(options: {
         />
       ),
       cell: ({ row }) => (
-        <span className="font-medium text-foreground">
-          {row.original.firstName} {row.original.lastName}
+        <div className="grid gap-0.5">
+          <span className="font-medium text-foreground">
+            {row.original.firstName} {row.original.lastName}
+          </span>
+          {row.original.note ? (
+            <span className="text-xs text-muted-foreground">{row.original.note}</span>
+          ) : null}
+        </div>
+      ),
+    },
+    {
+      id: 'attendeeKind',
+      accessorFn: (row) => row.attendeeKind,
+      header: () => (
+        <span className="px-2 text-xs font-medium tracking-wider text-foreground uppercase">
+          Type
         </span>
       ),
+      cell: ({ row }) => <span className="text-sm">{typeLabel(row.original)}</span>,
     },
     {
       accessorKey: 'fellowshipId',
@@ -87,7 +113,20 @@ export function createEventParticipantsColumns(options: {
         />
       ),
       cell: ({ row }) => (
-        <span className="font-mono text-sm tabular-nums">{row.getValue('fellowshipId')}</span>
+        <span className="font-mono text-sm tabular-nums">
+          {row.original.fellowshipId ?? '—'}
+        </span>
+      ),
+    },
+    {
+      accessorKey: 'phone',
+      header: () => (
+        <span className="px-2 text-xs font-medium tracking-wider text-foreground uppercase">
+          Phone
+        </span>
+      ),
+      cell: ({ row }) => (
+        <span className="text-sm tabular-nums">{row.getValue('phone')}</span>
       ),
     },
     {
@@ -99,10 +138,11 @@ export function createEventParticipantsColumns(options: {
           onToggle={() => options.onSortChange('membershipStatus')}
         />
       ),
-      cell: ({ row }) => <span className="text-sm">{row.getValue('membershipStatus')}</span>,
+      cell: ({ row }) => <span className="text-sm">{statusLabel(row.original)}</span>,
     },
     {
-      accessorKey: 'joinSource',
+      id: 'participation',
+      accessorFn: (row) => row.joinSource,
       header: () => (
         <SortHeader
           label="Participation"
@@ -111,7 +151,7 @@ export function createEventParticipantsColumns(options: {
         />
       ),
       cell: ({ row }) => (
-        <span className="text-sm">{joinSourceLabel(row.original.joinSource)}</span>
+        <span className="text-sm">{participationLabel(row.original)}</span>
       ),
     },
     {

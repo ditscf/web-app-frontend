@@ -207,8 +207,8 @@ export function OfferingsPage() {
         title="Offerings"
         description={
           yearLabel
-            ? `Anonymous daily totals for ${yearLabel}.`
-            : 'Anonymous daily fellowship offering totals.'
+            ?  `Daily totals for ${yearLabel}.`
+            : 'Daily fellowship offering totals.'
         }
         actions={
           canMutate ? (

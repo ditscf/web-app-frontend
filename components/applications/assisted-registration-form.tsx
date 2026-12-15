@@ -23,6 +23,9 @@ import {
 import {
   getCoursesForStudyClass,
   studyClasses,
+  yearOfStudyJoinedError,
+  yearOfStudyJoinedLabel,
+  yearOfStudyJoinedPlaceholder,
   yearsOfStudy,
 } from '@/lib/onboarding-options';
 import { isValidEmail, isValidPhone } from '@/lib/validation';
@@ -97,7 +100,7 @@ function getFieldError(field: FormField, data: FormData): string | undefined {
     case 'course':
       return data.course ? undefined : 'Choose the course.';
     case 'yearOfStudy':
-      return data.yearOfStudy ? undefined : 'Choose the year of study.';
+      return data.yearOfStudy ? undefined : yearOfStudyJoinedError;
   }
 }
 
@@ -284,10 +287,10 @@ export function AssistedRegistrationForm({
         />
         <SelectField
           id='assisted-yearOfStudy'
-          label='Year of study'
+          label={yearOfStudyJoinedLabel}
           error={errors.yearOfStudy}
           value={data.yearOfStudy}
-          placeholder='Choose year'
+          placeholder={yearOfStudyJoinedPlaceholder}
           disabled={isSubmitting}
           onValueChange={(value) => updateField('yearOfStudy', value)}
           options={yearsOfStudy}

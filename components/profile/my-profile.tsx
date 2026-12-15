@@ -23,6 +23,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { getUserFacingMessage, toApiError } from '@/lib/api/errors';
+import { yearOfStudyJoinedLabel } from '@/lib/onboarding-options';
 import {
   getProfile,
   type Profile,
@@ -230,67 +231,67 @@ export function MyProfile() {
 
       {profileState.status === 'ready' ? (
         <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-            <ProfileSectionCard
-              title="Profile details"
-              icon={UserRound}
-              action={
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="shrink-0 normal-case tracking-normal text-accent"
-                  onClick={() => setIsEditDialogOpen(true)}
-                >
-                  <PencilLine size={14} aria-hidden />
-                  Edit details
-                </Button>
-              }
-            >
-              <div className="grid gap-5">
-                <section className="border-t border-border pt-4">
-                  <h3 className="mb-3 text-sm font-bold text-accent">Personal information</h3>
-                  <dl className="grid gap-4 sm:grid-cols-2">
-                    <DetailItem
-                      label="First name"
-                      value={profileState.profile.firstName}
-                    />
-                    <DetailItem
-                      label="Last name"
-                      value={profileState.profile.lastName}
-                    />
-                    <DetailItem
-                      label="Phone number"
-                      value={profileState.profile.phone}
-                    />
-                    <DetailItem
-                      label="Date of birth"
-                      value={formatDateOfBirth(profileState.profile.dateOfBirth)}
-                    />
-                  </dl>
-                </section>
-                <section className="border-t border-border pt-4">
-                  <h3 className="mb-3 text-sm font-bold text-accent">Academic information</h3>
-                  <dl className="grid gap-4 sm:grid-cols-2">
-                    <DetailItem label="Class" value={profileState.profile.class} />
-                    <DetailItem
-                      label="Course"
-                      value={profileState.profile.course}
-                    />
-                    <DetailItem
-                      label="Year of study"
-                      value={profileState.profile.yearOfStudy}
-                    />
-                  </dl>
-                </section>
-              </div>
-            </ProfileSectionCard>
+          <ProfileSectionCard
+            title="Profile details"
+            icon={UserRound}
+            action={
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="shrink-0 normal-case tracking-normal text-accent"
+                onClick={() => setIsEditDialogOpen(true)}
+              >
+                <PencilLine size={14} aria-hidden />
+                Edit details
+              </Button>
+            }
+          >
+            <div className="grid gap-5">
+              <section className="border-t border-border pt-4">
+                <h3 className="mb-3 text-sm font-bold text-accent">Personal information</h3>
+                <dl className="grid gap-4 sm:grid-cols-2">
+                  <DetailItem
+                    label="First name"
+                    value={profileState.profile.firstName}
+                  />
+                  <DetailItem
+                    label="Last name"
+                    value={profileState.profile.lastName}
+                  />
+                  <DetailItem
+                    label="Phone number"
+                    value={profileState.profile.phone}
+                  />
+                  <DetailItem
+                    label="Date of birth"
+                    value={formatDateOfBirth(profileState.profile.dateOfBirth)}
+                  />
+                </dl>
+              </section>
+              <section className="border-t border-border pt-4">
+                <h3 className="mb-3 text-sm font-bold text-accent">Academic information</h3>
+                <dl className="grid gap-4 sm:grid-cols-2">
+                  <DetailItem label="Class" value={profileState.profile.class} />
+                  <DetailItem
+                    label="Course"
+                    value={profileState.profile.course}
+                  />
+                  <DetailItem
+                    label={yearOfStudyJoinedLabel}
+                    value={profileState.profile.yearOfStudy}
+                  />
+                </dl>
+              </section>
+            </div>
+          </ProfileSectionCard>
 
-            <ProfileEditDialog
-              profile={profileState.profile}
-              open={isEditDialogOpen}
-              onOpenChange={setIsEditDialogOpen}
-              onSaved={handleSaved}
-            />
+          <ProfileEditDialog
+            profile={profileState.profile}
+            open={isEditDialogOpen}
+            onOpenChange={setIsEditDialogOpen}
+            onSaved={handleSaved}
+          />
 
           <EmailChangeCard
             email={profileState.profile.email}

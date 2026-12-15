@@ -32,6 +32,10 @@ import { getUserFacingMessage, toApiError } from '@/lib/api/errors';
 import {
   getCoursesForStudyClass,
   studyClasses,
+  yearOfStudyJoinedError,
+  yearOfStudyJoinedHint,
+  yearOfStudyJoinedLabel,
+  yearOfStudyJoinedPlaceholder,
   yearsOfStudy,
 } from '@/lib/onboarding-options';
 import { cn } from '@/lib/utils';
@@ -82,7 +86,8 @@ const STEPS: readonly StepConfig[] = [
     id: 'education',
     eyebrow: 'Education',
     title: 'Where are you studying?',
-    description: 'Choose your class first, then your course and year of study.',
+    description:
+      'Choose your class and course, then the academic year you started at DIT.',
     fields: ['studyClass', 'course', 'yearOfStudy'],
     focusId: 'studyClass',
   },
@@ -176,7 +181,7 @@ function getFieldError(
     case 'course':
       return data.course ? undefined : 'Choose your course.';
     case 'yearOfStudy':
-      return data.yearOfStudy ? undefined : 'Choose your year of study.';
+      return data.yearOfStudy ? undefined : yearOfStudyJoinedError;
   }
 }
 
@@ -455,7 +460,8 @@ export function SignUpForm() {
                     </FormField>
                     <FormField
                       id='yearOfStudy'
-                      label='Year of study'
+                      label={yearOfStudyJoinedLabel}
+                      hint={yearOfStudyJoinedHint}
                       error={errors.yearOfStudy}
                     >
                       <Select
@@ -465,9 +471,12 @@ export function SignUpForm() {
                       >
                         <SelectTrigger
                           id='yearOfStudy'
-                          {...getErrorProps('yearOfStudy', errors.yearOfStudy)}
+                          aria-invalid={Boolean(errors.yearOfStudy)}
+                          aria-describedby={
+                            errors.yearOfStudy ? 'yearOfStudy-error' : 'yearOfStudy-hint'
+                          }
                         >
-                          <SelectValue placeholder='Choose an academic year' />
+                          <SelectValue placeholder={yearOfStudyJoinedPlaceholder} />
                         </SelectTrigger>
                         <SelectContent>
                           {yearsOfStudy.map((year) => (
@@ -515,7 +524,7 @@ export function SignUpForm() {
                       onEdit={() => handleEditStep('education')}
                     >
                       <ReviewItem label='Class' value={data.studyClass} />
-                      <ReviewItem label='Year of study' value={data.yearOfStudy} />
+                      <ReviewItem label={yearOfStudyJoinedLabel} value={data.yearOfStudy} />
                       <ReviewItem
                         label='Course'
                         value={data.course}
@@ -631,17 +640,24 @@ function StepProgress({ currentIndex, isSubmitted }: { currentIndex: number; isS
 function FormField({
   id,
   label,
+  hint,
   error,
   children,
 }: {
   id: string;
   label: string;
+  hint?: string;
   error?: string;
   children: ReactNode;
 }) {
   return (
     <div className='min-w-0 space-y-2'>
       <Label htmlFor={id}>{label}</Label>
+      {hint ? (
+        <p id={`${id}-hint`} className='text-sm leading-relaxed text-muted-foreground'>
+          {hint}
+        </p>
+      ) : null}
       {children}
       <FieldError id={`${id}-error`} message={error} />
     </div>

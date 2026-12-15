@@ -22,7 +22,7 @@ Requires a session and completed onboarding. Only the open-year General Secretar
 
 - While `canRegisterAssisted` and the form is closed, a **Register a member** button sits at the top right of the header.
 - Opening it shows `components/applications/assisted-registration-form.tsx` instead of the queue. Cancel returns to the queue; success toasts, closes the form, and reloads the list.
-- The form collects the same fields as public sign-up (name, date of birth, email, phone, class, course, year of study), in one card, with the same option lists and local checks.
+- The form collects the same fields as public sign-up (name, date of birth, email, phone, class, course, intake year), in one card, with the same option lists and local checks.
 - Creating the application counts as the GS step. The copy states that the VGS must still approve, and that the row expires in 48 hours.
 
 Errors on submit:
