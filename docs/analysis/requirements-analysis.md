@@ -484,7 +484,7 @@ The list below is the current V1 rule set. It replaces the earlier open question
 
 - The Chairman creates the event and appoints the committee.
 - Participant and attendee are the same list.
-- Only an Active Member or an Associate may participate. Visitors are not in V1.
+- Only an Active Member or an Associate may be an `EventParticipant`. **V1 outreach exception (Dec 2026):** Event Chairman may add `EventGuest` roster rows (name, phone, optional note) for visitors and alumni not in membership — see backend `docs/design/event-management.md`.
 - Participants have a join source: `SELF` (member joined) or `COMMITTEE` (Event Chairman / Vice Chairman added, or created when a committee role is appointed). Members may join and withdraw `SELF` while the event is ACTIVE and the year is OPEN. `COMMITTEE` participants cannot withdraw themselves.
 - While the event is ACTIVE: the Event Chairman may add or remove `COMMITTEE` participants, set or change the venue, and manage event operations. The Event Chairman or Event Secretary may create event sessions and mark present-only attendance for current participants. The Event Treasurer records pledges and payments (whole TZS) for current participants; outstanding = pledge − paid; a payment may not exceed the remaining balance. The Event Chairman, Event Treasurer, and Event Secretary may view that event’s contribution ledger. The Event Secretary handles day-to-day event administration, including activities and event reporting.
 - Lifecycle: ACTIVE → CLOSED → ARCHIVED.

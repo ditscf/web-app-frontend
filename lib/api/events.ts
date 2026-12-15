@@ -60,14 +60,35 @@ const committeeAppointmentSchema = z.object({
 
 const joinSourceSchema = z.enum(['SELF', 'COMMITTEE']);
 
-const participantSchema = z.object({
+const participantMemberSchema = z.object({
   personId: z.string(),
   fellowshipId: z.string(),
   firstName: z.string(),
   lastName: z.string(),
+  phone: z.string(),
+  studyClass: z.string(),
+  course: z.string(),
   membershipStatus: z.enum(['ACTIVE', 'ASSOCIATE']),
   joinSource: joinSourceSchema,
   since: z.string().optional(),
+});
+
+const attendeeKindSchema = z.enum(['MEMBER', 'GUEST']);
+
+const eventAttendeeSchema = z.object({
+  attendeeKind: attendeeKindSchema,
+  guestId: z.string().nullable(),
+  personId: z.string().nullable(),
+  fellowshipId: z.string().nullable(),
+  firstName: z.string(),
+  lastName: z.string(),
+  phone: z.string(),
+  studyClass: z.string().nullable(),
+  course: z.string().nullable(),
+  membershipStatus: z.enum(['ACTIVE', 'ASSOCIATE']).nullable(),
+  joinSource: joinSourceSchema.nullable(),
+  note: z.string().nullable(),
+  since: z.string(),
 });
 
 const participantMeSchema = z.object({
@@ -93,7 +114,7 @@ const participantsListSchema = z.object({
     status: eventStatusSchema,
     venue: z.string().nullable(),
   }),
-  participants: z.array(participantSchema),
+  attendees: z.array(eventAttendeeSchema),
   page: z.number().int().positive(),
   pageSize: z.number().int().positive(),
   total: z.number().int().nonnegative(),
@@ -108,10 +129,12 @@ export type EventParticipantsSortBy =
   | 'since';
 export type EventParticipantsSortOrder = 'asc' | 'desc';
 export type EventParticipantJoinSource = z.infer<typeof joinSourceSchema>;
+export type EventAttendeeKind = z.infer<typeof attendeeKindSchema>;
 
 export interface EventParticipantsListParams {
   q?: string;
   joinSource?: EventParticipantJoinSource;
+  attendeeKind?: EventAttendeeKind;
   page?: number;
   pageSize?: number;
   sortBy?: EventParticipantsSortBy;
@@ -128,7 +151,7 @@ const participantLookupSchema = z.object({
 
 const participantChangedSchema = z.object({
   event: z.object({ id: z.string(), name: z.string() }),
-  participant: participantSchema.partial({ since: true }),
+  participant: participantMemberSchema.partial({ since: true }),
   removedAt: z.string().optional(),
 });
 
@@ -154,8 +177,23 @@ export type EventStatus = z.infer<typeof eventStatusSchema>;
 export type EventSummary = z.infer<typeof eventSummarySchema>;
 export type EventsList = z.infer<typeof eventsListSchema>;
 export type CommitteeAppointment = z.infer<typeof committeeAppointmentSchema>;
-export type EventParticipant = z.infer<typeof participantSchema>;
+export type EventAttendee = z.infer<typeof eventAttendeeSchema>;
+/** @deprecated Use EventAttendee — roster rows include members and guests. */
+export type EventParticipant = EventAttendee;
 export type EventParticipants = z.infer<typeof participantsListSchema>;
+
+const guestChangedSchema = z.object({
+  event: z.object({ id: z.string(), name: z.string() }),
+  guest: z.object({
+    guestId: z.string(),
+    firstName: z.string(),
+    lastName: z.string(),
+    phone: z.string(),
+    note: z.string().nullable(),
+    since: z.string(),
+  }),
+  removedAt: z.string().optional(),
+});
 export type EventParticipantLookup = z.infer<typeof participantLookupSchema>;
 
 export async function listEvents(): Promise<EventsList> {
@@ -209,6 +247,7 @@ export async function listEventParticipants(
   const query: Record<string, string> = {};
   if (params.q) query.q = params.q;
   if (params.joinSource) query.joinSource = params.joinSource;
+  if (params.attendeeKind) query.attendeeKind = params.attendeeKind;
   if (params.page != null) query.page = String(params.page);
   if (params.pageSize != null) query.pageSize = String(params.pageSize);
   if (params.sortBy) query.sortBy = params.sortBy;
@@ -258,6 +297,33 @@ export async function removeEventParticipant(
     { fellowshipId },
   );
   return parseResponse(participantChangedSchema, data);
+}
+
+export async function addEventGuest(
+  eventId: string,
+  input: {
+    firstName: string;
+    lastName: string;
+    phone: string;
+    note?: string;
+  },
+): Promise<z.infer<typeof guestChangedSchema>> {
+  const { data } = await apiClient.post(
+    `/v1/events/${encodeURIComponent(eventId)}/guests/add`,
+    input,
+  );
+  return parseResponse(guestChangedSchema, data);
+}
+
+export async function removeEventGuest(
+  eventId: string,
+  guestId: string,
+): Promise<z.infer<typeof guestChangedSchema>> {
+  const { data } = await apiClient.post(
+    `/v1/events/${encodeURIComponent(eventId)}/guests/remove`,
+    { guestId },
+  );
+  return parseResponse(guestChangedSchema, data);
 }
 
 export async function updateEvent(

@@ -31,7 +31,7 @@ The frontend uses the API's field names, including `class`, so no mapping is nee
 
 - Only changed fields are sent. Values are trimmed before comparing, and Save is disabled while nothing changed. The API refuses an empty body.
 - Only changed values are checked against the form rules (non-empty names, the phone format used at sign-up, a chosen course). Older stored values that don't meet today's rules therefore don't block editing other fields.
-- Class, course, and year of study use the sign-up option lists (`lib/onboarding-options.ts`). Some stored values are not in those lists (for example "Bachelor Degree" for officers created by the open-year script). An unlisted stored value is added to its list as the current choice, so the member keeps it unless they choose another.
+- Class, course, and intake year (`yearOfStudy` in the API) use the sign-up option lists (`lib/onboarding-options.ts`). Intake year is the academic year the member started their programme, not the operative fellowship year. Some stored values are not in those lists (for example "Bachelor Degree" for officers created by the open-year script). An unlisted stored value is added to its list as the current choice, so the member keeps it unless they choose another.
   - The stored course stays available only while the stored class is selected. Choosing another class keeps the course if the new class lists it, otherwise clears it.
 - Length limits match the API: names 80, phone 32. Class, course, and year come from lists.
 - A `400` shows the API's messages under the form. Other errors show a toast. A `401` signs out through the global handler.

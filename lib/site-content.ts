@@ -115,15 +115,15 @@ export const heroStats: Stat[] = [
 export const values: ValueItem[] = [
   {
     title: 'Mission',
-    text: 'To raise Christ-centered students who grow in faith, serve with excellence, and influence campus life with the gospel.',
+    text: 'To equip students with full knowledge of Jesus Christ though Gospel so as to be competent in prayer, evangelism and all life aspects.',
   },
   {
     title: 'Vision',
-    text: 'A transformed DIT community where students encounter Christ, discover purpose, and become servant leaders.',
+    text: 'To be a consolidated students’ Christian Family',
   },
   {
-    title: 'Faith',
-    text: 'We build every ministry on the word of God, prayer, and obedience to Christ.',
+    title: 'Doctrinal Basis ofFaith',
+    text: 'Believe in the Holy trinity, Sovereignty of God, Universal sinfulness and guilty of all men and Redemption from the guilty',
   },
   {
     title: 'Love',
@@ -205,7 +205,7 @@ export const featuredEvent = {
   image: togetherPost,
   description:
     'A campus-wide worship experience gathering students for praise, prayer, testimony, and surrender to Christ.',
-  schedule: '8th Jan, 20287 0800 - till dawn',
+  schedule: '8th Jan, 2027 0800 - till dawn',
 };
 
 export const testimonials: Testimonial[] = [

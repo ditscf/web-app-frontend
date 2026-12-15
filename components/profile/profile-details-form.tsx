@@ -8,7 +8,13 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { getUserFacingMessage, toApiError } from '@/lib/api/errors';
 import { updateProfile, type EditableProfileField, type Profile, type ProfileChanges } from '@/lib/api/profile';
-import { getCoursesForStudyClass, studyClasses, yearsOfStudy } from '@/lib/onboarding-options';
+import {
+  getCoursesForStudyClass,
+  studyClasses,
+  yearOfStudyJoinedLabel,
+  yearOfStudyJoinedPlaceholder,
+  yearsOfStudy,
+} from '@/lib/onboarding-options';
 import { isValidPhone } from '@/lib/validation';
 
 type ProfileFormValues = Pick<Profile, EditableProfileField>;
@@ -201,7 +207,7 @@ export function ProfileDetailsForm({
           </Select>
         </FormField>
 
-        <FormField id="yearOfStudy" label="Year of study" error={errors.yearOfStudy}>
+        <FormField id="yearOfStudy" label={yearOfStudyJoinedLabel} error={errors.yearOfStudy}>
           <Select
             name="yearOfStudy"
             value={values.yearOfStudy}
@@ -212,7 +218,7 @@ export function ProfileDetailsForm({
               id="yearOfStudy"
               {...getErrorProps('yearOfStudy', errors.yearOfStudy)}
             >
-              <SelectValue placeholder="Choose an academic year" />
+              <SelectValue placeholder={yearOfStudyJoinedPlaceholder} />
             </SelectTrigger>
             <SelectContent>
               {yearOptions.map((option) => (

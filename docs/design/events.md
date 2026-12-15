@@ -13,7 +13,7 @@ Nav: Events item in `components/dashboard/sidebar.tsx`, visible when `canViewEve
 
 ## API helpers
 
-`lib/api/events.ts` — Zod-parsed clients for list, create, committee, participants (list, join, withdraw, committee add/remove), updates, close, archive. Contribution helpers are kept for a future V2 UI.
+`lib/api/events.ts` — Zod-parsed clients for list, create, committee, participants (merged roster with guests, join, withdraw, member add/remove), guests (add/remove), updates, close, archive. Contribution helpers are kept for a future V2 UI.
 
 ## Visibility rules
 
@@ -36,10 +36,10 @@ In `lib/auth/access.ts`:
 
 - **Create:** Chairman enters name and optional venue. Event starts ACTIVE.
 - **Committee:** Active-member lookup (`GET /v1/members/lookup/:fellowshipId`), then confirm. Associates are refused by that lookup. After appoint, `refresh()` so `/auth/me` event roles update. Appoint also creates a `COMMITTEE` participant.
-- **Participants:** Members without leadership or event-committee roles see **Join** / **Withdraw** only (`GET …/participants/me`). The paginated roster (`EventParticipantsTable`) is for fellowship Chairman or Vice Chairman and that event’s committee (`canViewEventParticipantRoster`). Event Chairman (ACTIVE) or Vice Chairman (CLOSED) add/remove **committee** participants via Fellowship ID lookup — always `COMMITTEE`.
+- **Participants:** Members without leadership or event-committee roles see **Join** / **Withdraw** only (`GET …/participants/me`). The paginated roster (`EventParticipantsTable`) is for fellowship Chairman or Vice Chairman and that event’s committee (`canViewEventParticipantRoster`); one table lists **members** (Fellowship ID, ACTIVE/ASSOCIATE) and **guests** (name + phone, no account). Filters: type, participation (members), search. Event Chairman (ACTIVE) or Vice Chairman (CLOSED) may **add member** by Fellowship ID, **add guest** (outreach visitors / alumni not in the DB), and remove either from the roster.
 - **Updates:** Committee posts (title + message) on the event for participants. Event Chairman, Secretary, or Treasurer while ACTIVE; Vice Chairman while CLOSED. Any onboarded member may read.
-- **ACTIVE:** Event Chairman may edit name/venue, add/remove committee participants, and close.
-- **CLOSED:** Vice Chairman may correct name/venue/committee participants, updates, and archive.
+- **ACTIVE:** Event Chairman may edit name/venue (header **Edit** dialog), manage roster (members + guests), and close.
+- **CLOSED:** Vice Chairman may correct name/venue (same dialog), roster, updates, and archive.
 - **ARCHIVED:** Read-only.
 
 ## Files
@@ -49,6 +49,7 @@ In `lib/auth/access.ts`:
 | `lib/api/events.ts` | API client |
 | `components/events/events-overview.tsx` | List and create |
 | `components/events/create-event-dialog.tsx` | Create form |
+| `components/events/edit-event-dialog.tsx` | Edit name and venue |
 | `components/events/event-detail.tsx` | Detail, participants, lifecycle |
 | `components/events/event-updates.tsx` | Participant updates feed |
 | `components/events/appoint-committee-dialog.tsx` | Committee appoint/replace |

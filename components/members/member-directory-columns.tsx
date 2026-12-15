@@ -95,7 +95,7 @@ export function createMemberDirectoryColumns(options: {
       accessorKey: 'yearOfStudy',
       header: () => (
         <SortHeader
-          label="Year of study"
+          label="Intake year"
           sorted={columnSorted(options.sortBy, options.sortOrder, 'yearOfStudy')}
           onToggle={() => options.onSortChange('yearOfStudy')}
         />

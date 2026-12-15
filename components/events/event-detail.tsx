@@ -20,9 +20,12 @@ import {
   dashboardCardClassName,
 } from '@/components/dashboard/dashboard-page';
 import { NoAccess } from '@/components/dashboard/no-access';
-import { ArrowLeft, CalendarDays, MapPin, UserRound } from 'lucide-react';
+import { ArrowLeft, CalendarDays, MapPin, UserPlus, UserRound } from 'lucide-react';
+import { AddEventGuestDialog } from '@/components/events/add-event-guest-dialog';
 import { AppointCommitteeDialog } from '@/components/events/appoint-committee-dialog';
+import { EditEventDialog } from '@/components/events/edit-event-dialog';
 import {
+  EVENT_ATTENDEE_KIND_ALL,
   EVENT_PARTICIPANTS_JOIN_ALL,
   EventParticipantsTable,
 } from '@/components/events/event-participants-table';
@@ -30,8 +33,6 @@ import { EventUpdates } from '@/components/events/event-updates';
 import { FellowshipIdField } from '@/components/ministries/fellowship-id-field';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -51,9 +52,10 @@ import {
   listEventParticipants,
   listEvents,
   lookupEventParticipant,
+  removeEventGuest,
   removeEventParticipant,
-  updateEvent,
   withdrawFromEvent,
+  type EventAttendeeKind,
   type EventParticipant,
   type EventParticipantLookup,
   type EventParticipants,
@@ -72,6 +74,7 @@ import {
   canViewEventParticipantRoster,
   canViewEvents,
 } from '@/lib/auth/access';
+import { cn } from '@/lib/utils';
 import { FELLOWSHIP_ID_LENGTH, fellowshipIdSchema } from '@/lib/validation';
 
 const EVENT_ROLE_LABELS: Record<EventRole, string> = {
@@ -97,15 +100,18 @@ export function EventDetail({ eventId }: EventDetailProps) {
   const refreshActor = useRefreshCurrentActor();
   const [summary, setSummary] = useState<EventSummary | null>(null);
   const [roster, setRoster] = useState<EventParticipants | null>(null);
-  const [ownParticipation, setOwnParticipation] = useState<EventParticipant | null>(
-    null,
-  );
+  const [ownParticipation, setOwnParticipation] = useState<{
+    joinSource: 'SELF' | 'COMMITTEE';
+  } | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [listLoading, setListLoading] = useState(false);
   const [searchInput, setSearchInput] = useState('');
   const [debouncedQ, setDebouncedQ] = useState('');
   const [joinSourceFilter, setJoinSourceFilter] = useState<string>(
     EVENT_PARTICIPANTS_JOIN_ALL,
+  );
+  const [attendeeKindFilter, setAttendeeKindFilter] = useState<string>(
+    EVENT_ATTENDEE_KIND_ALL,
   );
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PARTICIPANTS_PAGE_SIZE);
@@ -124,13 +130,15 @@ export function EventDetail({ eventId }: EventDetailProps) {
   const [isLookingUp, setIsLookingUp] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
   const [isJoining, setIsJoining] = useState(false);
-  const [removeTarget, setRemoveTarget] = useState<{
-    fellowshipId: string;
-    name: string;
-  } | null>(null);
-  const [venueDraft, setVenueDraft] = useState('');
-  const [nameDraft, setNameDraft] = useState('');
-  const [isSavingDetails, setIsSavingDetails] = useState(false);
+  const [removeTarget, setRemoveTarget] = useState<
+    | { kind: 'member'; fellowshipId: string; name: string }
+    | { kind: 'guest'; guestId: string; name: string }
+    | null
+  >(null);
+  const [isAddGuestDialogOpen, setIsAddGuestDialogOpen] = useState(false);
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isCloseConfirmOpen, setIsCloseConfirmOpen] = useState(false);
+  const [isClosing, setIsClosing] = useState(false);
 
   const canView = canViewEvents(actor);
   const canViewParticipantRoster = canViewEventParticipantRoster(actor, eventId);
@@ -170,21 +178,13 @@ export function EventDetail({ eventId }: EventDetailProps) {
       const result = await getEventParticipantMe(eventId);
       setOwnParticipation(
         result.participation
-          ? {
-              personId: result.participation.personId,
-              fellowshipId: result.participation.fellowshipId,
-              firstName: actor.firstName,
-              lastName: actor.lastName,
-              membershipStatus: actor.membershipStatus,
-              joinSource: result.participation.joinSource,
-              since: result.participation.since,
-            }
+          ? { joinSource: result.participation.joinSource }
           : null,
       );
     } catch {
       setOwnParticipation(null);
     }
-  }, [actor.firstName, actor.lastName, actor.membershipStatus, eventId]);
+  }, [eventId]);
 
   const reload = useCallback(async () => {
     setIsLoading(true);
@@ -197,8 +197,6 @@ export function EventDetail({ eventId }: EventDetailProps) {
         return;
       }
       setSummary(found);
-      setNameDraft(found.name);
-      setVenueDraft(found.venue ?? '');
       await loadOwnParticipation();
       hasLoadedRoster.current = false;
       setLoadAttempt((attempt) => attempt + 1);
@@ -224,7 +222,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
 
   useEffect(() => {
     setPage(1);
-  }, [debouncedQ, joinSourceFilter]);
+  }, [debouncedQ, joinSourceFilter, attendeeKindFilter]);
 
   useEffect(() => {
     if (!canView || !summary || !canViewParticipantRoster) return;
@@ -238,6 +236,10 @@ export function EventDetail({ eventId }: EventDetailProps) {
         joinSourceFilter === EVENT_PARTICIPANTS_JOIN_ALL
           ? undefined
           : (joinSourceFilter as 'SELF' | 'COMMITTEE'),
+      attendeeKind:
+        attendeeKindFilter === EVENT_ATTENDEE_KIND_ALL
+          ? undefined
+          : (attendeeKindFilter as EventAttendeeKind),
       page,
       pageSize,
       sortBy,
@@ -275,6 +277,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
     loadAttempt,
     debouncedQ,
     joinSourceFilter,
+    attendeeKindFilter,
     page,
     pageSize,
     sortBy,
@@ -300,15 +303,19 @@ export function EventDetail({ eventId }: EventDetailProps) {
 
   const hasActiveFilters =
     searchInput.trim().length > 0 ||
-    joinSourceFilter !== EVENT_PARTICIPANTS_JOIN_ALL;
+    joinSourceFilter !== EVENT_PARTICIPANTS_JOIN_ALL ||
+    attendeeKindFilter !== EVENT_ATTENDEE_KIND_ALL;
 
   const filteredEmpty =
-    debouncedQ.length > 0 || joinSourceFilter !== EVENT_PARTICIPANTS_JOIN_ALL;
+    debouncedQ.length > 0 ||
+    joinSourceFilter !== EVENT_PARTICIPANTS_JOIN_ALL ||
+    attendeeKindFilter !== EVENT_ATTENDEE_KIND_ALL;
 
   const handleResetFilters = useCallback(() => {
     setSearchInput('');
     setDebouncedQ('');
     setJoinSourceFilter(EVENT_PARTICIPANTS_JOIN_ALL);
+    setAttendeeKindFilter(EVENT_ATTENDEE_KIND_ALL);
     setPage(1);
   }, []);
 
@@ -422,7 +429,11 @@ export function EventDetail({ eventId }: EventDetailProps) {
   async function handleRemoveConfirm() {
     if (!removeTarget) return;
     try {
-      await removeEventParticipant(eventId, removeTarget.fellowshipId);
+      if (removeTarget.kind === 'guest') {
+        await removeEventGuest(eventId, removeTarget.guestId);
+      } else {
+        await removeEventParticipant(eventId, removeTarget.fellowshipId);
+      }
       toast.success(`${removeTarget.name} was removed`);
       setRemoveTarget(null);
       await reload();
@@ -435,37 +446,13 @@ export function EventDetail({ eventId }: EventDetailProps) {
     }
   }
 
-  async function handleSaveDetails(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!summary) return;
-    const name = nameDraft.trim();
-    if (!name) {
-      toast.error('Enter the event name.');
-      return;
-    }
-    setIsSavingDetails(true);
-    try {
-      await updateEvent(eventId, {
-        name,
-        venue: venueDraft.trim() === '' ? null : venueDraft.trim(),
-      });
-      toast.success('Event details saved');
-      await reload();
-    } catch (error) {
-      const apiError = toApiError(error);
-      if (apiError.kind === 'unauthenticated') return;
-      toast.error("We couldn't save the event", {
-        description: getUserFacingMessage(error),
-      });
-    } finally {
-      setIsSavingDetails(false);
-    }
-  }
-
-  async function handleClose() {
+  async function handleCloseConfirm() {
+    if (isClosing) return;
+    setIsClosing(true);
     try {
       await closeEvent(eventId);
       toast.success('Event closed');
+      setIsCloseConfirmOpen(false);
       await reload();
     } catch (error) {
       const apiError = toApiError(error);
@@ -473,6 +460,8 @@ export function EventDetail({ eventId }: EventDetailProps) {
       toast.error("We couldn't close the event", {
         description: getUserFacingMessage(error),
       });
+    } finally {
+      setIsClosing(false);
     }
   }
 
@@ -512,6 +501,12 @@ export function EventDetail({ eventId }: EventDetailProps) {
     summary.committee.map((member) => [member.role, member]),
   );
 
+  const showSelfParticipation = canSelfJoin || canSelfWithdraw;
+  const showAddMember = canMutateCommitteeParticipants;
+  const showAddGuest = canMutateCommitteeParticipants;
+  const showParticipantActions = showSelfParticipation || showAddMember;
+  const actionPanelCount = Number(showSelfParticipation) + Number(showAddMember);
+
   return (
     <DashboardPage>
       <header className="space-y-4">
@@ -528,8 +523,23 @@ export function EventDetail({ eventId }: EventDetailProps) {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-[#104366]">{summary.status === 'ACTIVE' ? 'Active' : summary.status === 'CLOSED' ? 'Closed' : 'Archived'}</span>
+            {canEditDetails ? (
+              <Button
+                type="button"
+                variant="outline"
+                className="border-white/40 bg-transparent text-white hover:bg-white/10 hover:text-white"
+                onClick={() => setIsEditDialogOpen(true)}
+              >
+                Edit
+              </Button>
+            ) : null}
             {canClose && summary.status === 'ACTIVE' ? (
-              <Button type="button" variant="outline" onClick={() => void handleClose()}>
+              <Button
+                type="button"
+                variant="outline"
+                className="border-white/40 bg-transparent text-white hover:bg-white/10 hover:text-white"
+                onClick={() => setIsCloseConfirmOpen(true)}
+              >
                 Close event
               </Button>
             ) : null}
@@ -541,39 +551,6 @@ export function EventDetail({ eventId }: EventDetailProps) {
           </div>
         </div>
       </header>
-
-      {canEditDetails ? (
-        <Card className={dashboardCardClassName}>
-          <CardHeader>
-            <CardTitle className="font-semibold tracking-normal normal-case">Event details</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <form className="grid max-w-xl gap-4" onSubmit={handleSaveDetails}>
-              <div className="grid gap-2">
-                <Label htmlFor="detail-name">Name</Label>
-                <Input
-                  id="detail-name"
-                  value={nameDraft}
-                  onChange={(change) => setNameDraft(change.target.value)}
-                  disabled={isSavingDetails}
-                />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="detail-venue">Venue</Label>
-                <Input
-                  id="detail-venue"
-                  value={venueDraft}
-                  onChange={(change) => setVenueDraft(change.target.value)}
-                  disabled={isSavingDetails}
-                />
-              </div>
-              <Button type="submit" disabled={isSavingDetails} className="w-fit">
-                {isSavingDetails ? 'Saving…' : 'Save details'}
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
-      ) : null}
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <Card className={dashboardCardClassName}>
@@ -625,54 +602,151 @@ export function EventDetail({ eventId }: EventDetailProps) {
       </div>
 
       <Card className={dashboardCardClassName}>
-        <CardHeader>
-          <CardTitle className="font-semibold tracking-normal normal-case">Participants</CardTitle>
+        <CardHeader className="gap-1">
+          <div className="flex items-start justify-between gap-3">
+            <div className="grid min-w-0 gap-1">
+              <CardTitle className="font-semibold tracking-normal normal-case">
+                Participants
+              </CardTitle>
+              <p className="text-sm font-normal text-muted-foreground">
+                Fellowship members and guests on this event (for example mission outreach).
+              </p>
+            </div>
+            {showAddGuest ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className="shrink-0"
+                aria-label="Add guest"
+                onClick={() => setIsAddGuestDialogOpen(true)}
+              >
+                <UserPlus className="size-4" aria-hidden />
+              </Button>
+            ) : null}
+          </div>
         </CardHeader>
-        <CardContent className="space-y-6">
-          {canSelfJoin || canSelfWithdraw ? (
-            <div className="flex flex-wrap gap-2">
-              {canSelfJoin ? (
-                <Button type="button" disabled={isJoining} onClick={() => void handleJoin()}>
-                  {isJoining ? 'Joining…' : 'Join event'}
-                </Button>
-              ) : null}
-              {canSelfWithdraw ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={isJoining}
-                  onClick={() => void handleWithdraw()}
+        <CardContent className="grid gap-6">
+          {showParticipantActions ? (
+            <div
+              className={cn(
+                'grid gap-4',
+                actionPanelCount >= 2 ? 'md:grid-cols-2' : 'max-w-xl',
+              )}
+            >
+              {showSelfParticipation ? (
+                <section
+                  className="flex flex-col gap-4 rounded-xl border border-border bg-muted/15 p-4 sm:p-5"
+                  aria-labelledby="event-self-participation-heading"
                 >
-                  {isJoining ? 'Leaving…' : 'Withdraw'}
-                </Button>
+                  <div className="grid gap-1">
+                    <h3
+                      id="event-self-participation-heading"
+                      className="text-sm font-semibold tracking-normal text-foreground normal-case"
+                    >
+                      Your participation
+                    </h3>
+                    <p className="text-sm text-muted-foreground">
+                      {canSelfJoin
+                        ? 'Join while the event is active to appear on the roster.'
+                        : 'You are on this event. Withdraw if you can no longer take part.'}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {canSelfJoin ? (
+                      <Button
+                        type="button"
+                        disabled={isJoining}
+                        onClick={() => void handleJoin()}
+                      >
+                        {isJoining ? 'Joining…' : 'Join event'}
+                      </Button>
+                    ) : null}
+                    {canSelfWithdraw ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={isJoining}
+                        onClick={() => void handleWithdraw()}
+                      >
+                        {isJoining ? 'Leaving…' : 'Withdraw'}
+                      </Button>
+                    ) : null}
+                  </div>
+                </section>
+              ) : null}
+
+              {showAddMember ? (
+                <section
+                  className="flex flex-col gap-4 rounded-xl border border-border bg-muted/15 p-4 sm:p-5"
+                  aria-labelledby="event-add-participant-heading"
+                >
+                  <div className="grid gap-1">
+                    <h3
+                      id="event-add-participant-heading"
+                      className="text-sm font-semibold tracking-normal text-foreground normal-case"
+                    >
+                      Add member
+                    </h3>
+                    <p className="text-sm text-muted-foreground">
+                      Look up an Active Member or Associate by Fellowship ID, then confirm.
+                    </p>
+                  </div>
+                  <form
+                    className="grid gap-3"
+                    onSubmit={handleLookupParticipant}
+                  >
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+                      <div className="min-w-0 flex-1">
+                        <FellowshipIdField
+                          id="event-participant-fellowship-id"
+                          value={fellowshipId}
+                          onValueChange={(value) => {
+                            setFellowshipId(value);
+                            setFieldError(null);
+                          }}
+                          error={fieldError}
+                          disabled={isLookingUp || isAdding}
+                        />
+                      </div>
+                      <Button
+                        type="submit"
+                        disabled={isLookingUp || isAdding}
+                        className="w-full shrink-0 sm:w-auto"
+                      >
+                        {isLookingUp ? 'Looking up…' : 'Continue'}
+                      </Button>
+                    </div>
+                  </form>
+                </section>
               ) : null}
             </div>
           ) : null}
 
-          {canMutateCommitteeParticipants ? (
-            <form className="grid max-w-md gap-3" onSubmit={handleLookupParticipant}>
-              <p className="text-sm text-muted-foreground">
-                Add a committee participant by Fellowship ID.
-              </p>
-              <FellowshipIdField
-                id="event-participant-fellowship-id"
-                value={fellowshipId}
-                onValueChange={(value) => {
-                  setFellowshipId(value);
-                  setFieldError(null);
-                }}
-                error={fieldError}
-                disabled={isLookingUp || isAdding}
-              />
-              <Button type="submit" disabled={isLookingUp || isAdding} className="w-fit">
-                {isLookingUp ? 'Looking up…' : 'Continue'}
-              </Button>
-            </form>
-          ) : null}
-
           {canViewParticipantRoster ? (
+            <div
+              className={cn(
+                'min-w-0',
+                showParticipantActions && 'border-t border-border pt-6',
+              )}
+            >
             <EventParticipantsTable
-              rows={roster?.participants ?? []}
+              eventId={eventId}
+              eventName={summary.name}
+              exportListParams={{
+                q: debouncedQ || undefined,
+                joinSource:
+                  joinSourceFilter === EVENT_PARTICIPANTS_JOIN_ALL
+                    ? undefined
+                    : (joinSourceFilter as 'SELF' | 'COMMITTEE'),
+                attendeeKind:
+                  attendeeKindFilter === EVENT_ATTENDEE_KIND_ALL
+                    ? undefined
+                    : (attendeeKindFilter as EventAttendeeKind),
+                sortBy,
+                sortOrder,
+              }}
+              rows={roster?.attendees ?? []}
               total={roster?.total ?? 0}
               page={roster?.page ?? page}
               pageSize={roster?.pageSize ?? pageSize}
@@ -681,10 +755,17 @@ export function EventDetail({ eventId }: EventDetailProps) {
               sortOrder={sortOrder}
               searchInput={searchInput}
               joinSourceFilter={joinSourceFilter}
+              attendeeKindFilter={attendeeKindFilter}
               hasActiveFilters={hasActiveFilters}
               filteredEmpty={filteredEmpty}
               onSearchInputChange={setSearchInput}
               onJoinSourceFilterChange={setJoinSourceFilter}
+              onAttendeeKindFilterChange={(value) => {
+                setAttendeeKindFilter(value);
+                if (value === 'GUEST') {
+                  setJoinSourceFilter(EVENT_PARTICIPANTS_JOIN_ALL);
+                }
+              }}
               onResetFilters={handleResetFilters}
               isLoading={listLoading}
               canRemove={canMutateCommitteeParticipants}
@@ -692,16 +773,41 @@ export function EventDetail({ eventId }: EventDetailProps) {
               onPageChange={setPage}
               onPageSizeChange={handlePageSizeChange}
               onSortChange={handleSortChange}
-              onRemove={(participant) =>
-                setRemoveTarget({
-                  fellowshipId: participant.fellowshipId,
-                  name: `${participant.firstName} ${participant.lastName}`,
-                })
-              }
+              onRemove={(attendee) => {
+                const name = `${attendee.firstName} ${attendee.lastName}`;
+                if (attendee.attendeeKind === 'GUEST' && attendee.guestId) {
+                  setRemoveTarget({ kind: 'guest', guestId: attendee.guestId, name });
+                  return;
+                }
+                if (attendee.fellowshipId) {
+                  setRemoveTarget({
+                    kind: 'member',
+                    fellowshipId: attendee.fellowshipId,
+                    name,
+                  });
+                }
+              }}
             />
+            </div>
           ) : null}
         </CardContent>
       </Card>
+
+      <EditEventDialog
+        open={isEditDialogOpen}
+        eventId={eventId}
+        initialName={summary.name}
+        initialVenue={summary.venue}
+        onClose={() => setIsEditDialogOpen(false)}
+        onSaved={reload}
+      />
+
+      <AddEventGuestDialog
+        open={isAddGuestDialogOpen}
+        eventId={eventId}
+        onClose={() => setIsAddGuestDialogOpen(false)}
+        onAdded={reload}
+      />
 
       <AppointCommitteeDialog
         eventId={eventId}
@@ -725,10 +831,10 @@ export function EventDetail({ eventId }: EventDetailProps) {
         }}
       >
         <AlertDialogContent>
-          <AlertDialogTitle>Add committee participant?</AlertDialogTitle>
+          <AlertDialogTitle>Add member to this event?</AlertDialogTitle>
           <AlertDialogDescription>
             {confirmCandidate
-              ? `Add ${confirmCandidate.firstName} ${confirmCandidate.lastName} (${confirmCandidate.fellowshipId}, ${confirmCandidate.membershipStatus}) as a committee participant?`
+              ? `Add ${confirmCandidate.firstName} ${confirmCandidate.lastName} (${confirmCandidate.fellowshipId}, ${confirmCandidate.membershipStatus}) to the roster?`
               : null}
           </AlertDialogDescription>
           <AlertDialogFooter>
@@ -747,16 +853,44 @@ export function EventDetail({ eventId }: EventDetailProps) {
       </AlertDialog>
 
       <AlertDialog
+        open={isCloseConfirmOpen}
+        onOpenChange={(isOpen) => {
+          if (!isOpen && !isClosing) setIsCloseConfirmOpen(false);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogTitle>Close this event?</AlertDialogTitle>
+          <AlertDialogDescription>
+            {summary.name} will move to CLOSED. Members can no longer join or withdraw, and the
+            event committee cannot run day-to-day operations. The Vice Chairman may correct
+            records before archiving.
+          </AlertDialogDescription>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isClosing}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={isClosing}
+              onClick={(clickEvent) => {
+                clickEvent.preventDefault();
+                void handleCloseConfirm();
+              }}
+            >
+              {isClosing ? 'Closing…' : 'Close event'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog
         open={removeTarget !== null}
         onOpenChange={(isOpen) => {
           if (!isOpen) setRemoveTarget(null);
         }}
       >
         <AlertDialogContent>
-          <AlertDialogTitle>Remove participant?</AlertDialogTitle>
+          <AlertDialogTitle>Remove from roster?</AlertDialogTitle>
           <AlertDialogDescription>
             {removeTarget
-              ? `${removeTarget.name} will leave this event.`
+              ? `${removeTarget.name} will be removed from this event roster.`
               : null}
           </AlertDialogDescription>
           <AlertDialogFooter>

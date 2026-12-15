@@ -47,6 +47,7 @@ import {
   getApprovalStep,
   type ApprovalStep,
 } from '@/lib/auth/access';
+import { yearOfStudyJoinedLabel } from '@/lib/onboarding-options';
 import { cn } from '@/lib/utils';
 
 type ListState =
@@ -514,7 +515,7 @@ function ApplicationCard({
             )}
           />
           <Detail label="Class" value={applicant.class} />
-          <Detail label="Year of study" value={applicant.yearOfStudy} />
+          <Detail label={yearOfStudyJoinedLabel} value={applicant.yearOfStudy} />
           <Detail label="Course" value={applicant.course} />
           <Detail
             label="Submitted"

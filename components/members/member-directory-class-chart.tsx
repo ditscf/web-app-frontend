@@ -136,10 +136,10 @@ export function MemberDirectoryClassChart({
         <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
           <div className="grid gap-1">
             <CardTitle className="text-lg font-semibold tracking-normal normal-case">
-              Members by year and class
+              Members by intake year and class
             </CardTitle>
             <p className="text-sm text-muted-foreground">
-              One line per study class. Horizontal axis is year of study; vertical axis is member
+              One line per study class. Horizontal axis is intake year; vertical axis is member
               count.
             </p>
           </div>

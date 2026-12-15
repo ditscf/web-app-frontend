@@ -113,7 +113,7 @@ In `lib/auth/access.ts`, each naming the policy action it mirrors. All of them r
 
 **Step 2: My profile** (Done, `docs/design/profile.md`) (`/dashboard/profile`, nav item for `canManageOwnProfile`)
 
-- View: name, email, phone, class, course, year of study, date of birth, Fellowship ID, membership status.
+- View: name, email, phone, class, course, intake year (`yearOfStudy`), date of birth, Fellowship ID, membership status.
 - Edit the six editable fields. Send only changed fields; disable saving when nothing changed. Class, course, and year use the sign-up option lists (see decisions below).
 - Date of birth, Fellowship ID, and status are read-only. (The planned note that date of birth cannot be changed was removed at the project owner's request.)
 - After saving, `refresh()` so the dashboard header shows the new name.

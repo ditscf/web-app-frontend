@@ -15,8 +15,8 @@ Consumes backend step 10c. Design authority: backend `docs/design/member-directo
 | Feature | `components/members/member-directory.tsx` |
 | API | `lib/api/members.ts` — `listMembers`, `getMemberSummary` |
 
-Layout: multi-line chart by year and class (`components/members/member-directory-class-chart.tsx`) from `/members/summary` (`byYearAndClass`), then a TanStack Table + shadcn UI data table for name, Fellowship ID, class, and year of study from `/members/list` with server pagination and sort. Search and study-class filter sit in the table toolbar (right). Filters apply to both summary and list; changing filters resets to page 1. Direct visits without access show the no-access state.
+Layout: multi-line chart by intake year and class (`components/members/member-directory-class-chart.tsx`) from `/members/summary` (`byYearAndClass`), then a TanStack Table + shadcn UI data table for name, Fellowship ID, class, and intake year (`yearOfStudy`) from `/members/list` with server pagination and sort. Search and study-class filter sit in the table toolbar (right). Filters apply to both summary and list; changing filters resets to page 1. Direct visits without access show the no-access state.
 
 ## Charts
 
-Use the shadcn `Chart` wrapper and Recharts `BarChart`. Three series from the summary: by status, by onboarded, by year of study. Do not invent table columns for chart dimensions.
+Use the shadcn `Chart` wrapper and Recharts `BarChart`. The class chart groups by intake year and study class. Do not invent table columns for chart dimensions.

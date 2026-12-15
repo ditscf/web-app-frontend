@@ -187,7 +187,7 @@ export function MemberDirectoryTable({
         onSortingChange={() => undefined}
         isLoading={isLoading}
         toolbar={toolbar}
-        caption="Fellowship member roster with name, Fellowship ID, class, and year of study"
+        caption="Fellowship member roster with name, Fellowship ID, class, and intake year"
         emptyMessage={emptyMessage}
         className="border-0 shadow-none"
       />
