@@ -10,6 +10,10 @@ export function isOnboardingRequired(actor: ActorProfile): boolean {
   return !actor.onboardingCompleted;
 }
 
+export function isResidencyRequired(actor: ActorProfile): boolean {
+  return actor.onboardingCompleted && !actor.residencyCaptured;
+}
+
 /**
  * Mirrors `member.approveAsGs` and `member.approveAsVgs`. `/auth/me` only returns offices for an
  * OPEN or CLOSED operative year, which are the year states that allow approval.
@@ -40,6 +44,30 @@ export function canRegisterAssisted(actor: ActorProfile): boolean {
 /** Mirrors `member.viewOwn` and `member.editOwnProfile`, plus the API's onboarding requirement. */
 export function canManageOwnProfile(actor: ActorProfile): boolean {
   return actor.onboardingCompleted && actor.membershipStatus === 'ACTIVE';
+}
+
+/** Mirrors `talent.manageMembership`: Chairman or GS while the year is OPEN. */
+export function canManageTalentMembers(actor: ActorProfile): boolean {
+  return (
+    actor.onboardingCompleted &&
+    actor.residencyCaptured &&
+    isYearOpen(actor) &&
+    (actor.responsibilities.offices.includes('CHAIRMAN') ||
+      actor.responsibilities.offices.includes('GENERAL_SECRETARY'))
+  );
+}
+
+/** Mirrors `talent.viewMembership` for top officers. */
+export function canViewTalentMembers(actor: ActorProfile): boolean {
+  return (
+    actor.onboardingCompleted &&
+    actor.residencyCaptured &&
+    actor.operativeYear !== null &&
+    (actor.responsibilities.offices.includes('CHAIRMAN') ||
+      actor.responsibilities.offices.includes('VICE_CHAIRMAN') ||
+      actor.responsibilities.offices.includes('GENERAL_SECRETARY') ||
+      actor.responsibilities.offices.includes('VICE_GENERAL_SECRETARY'))
+  );
 }
 
 /** The leader list has no policy action: the API lets any onboarded member read it. */

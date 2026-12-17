@@ -205,7 +205,7 @@ export const featuredEvent = {
   image: togetherPost,
   description:
     'A campus-wide worship experience gathering students for praise, prayer, testimony, and surrender to Christ.',
-  schedule: '8th Jan, 2027 0800 - till dawn',
+  schedule: '8th Jan, 2027 || 0800 - till dawn',
 };
 
 export const testimonials: Testimonial[] = [

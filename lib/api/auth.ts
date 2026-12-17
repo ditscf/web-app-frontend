@@ -29,6 +29,7 @@ const actorProfileSchema = z.object({
   fellowshipId: z.string(),
   membershipStatus: z.enum(['ACTIVE', 'ASSOCIATE']),
   onboardingCompleted: z.boolean(),
+  residencyCaptured: z.boolean(),
   operativeYear: z
     .object({
       id: z.string(),

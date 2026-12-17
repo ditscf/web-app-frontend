@@ -1,8 +1,10 @@
 'use client';
 
 import {
+  Home,
   IdCard,
   PencilLine,
+  Sparkles,
   UserRound,
 } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -19,6 +21,7 @@ import {
 import { NoAccess } from '@/components/dashboard/no-access';
 import { EmailChangeCard } from '@/components/profile/email-change-card';
 import { ProfileEditDialog } from '@/components/profile/profile-edit-dialog';
+import { ProfileResidencyDialog } from '@/components/profile/profile-residency-dialog';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -29,6 +32,7 @@ import {
   type Profile,
   type ProfileChanges,
 } from '@/lib/api/profile';
+import { formatProfileResidency } from '@/lib/residency-display';
 import { canManageOwnProfile } from '@/lib/auth/access';
 import { cn } from '@/lib/utils';
 
@@ -123,6 +127,7 @@ export function MyProfile() {
   });
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [isResidencyDialogOpen, setIsResidencyDialogOpen] = useState(false);
 
   useEffect(() => {
     if (!isAllowed) return;
@@ -291,6 +296,59 @@ export function MyProfile() {
             open={isEditDialogOpen}
             onOpenChange={setIsEditDialogOpen}
             onSaved={handleSaved}
+          />
+
+          <ProfileSectionCard
+            title="Residency"
+            icon={Home}
+            action={
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="shrink-0 normal-case tracking-normal text-accent"
+                onClick={() => setIsResidencyDialogOpen(true)}
+              >
+                <PencilLine size={14} aria-hidden />
+                Edit residency
+              </Button>
+            }
+          >
+            <DetailItem
+              label="Where you stay"
+              value={formatProfileResidency(profileState.profile)}
+            />
+          </ProfileSectionCard>
+
+          <ProfileSectionCard title="Talents" icon={Sparkles}>
+            {profileState.profile.talents.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                You have no talents on file. The Chairman or General Secretary can add them.
+              </p>
+            ) : (
+              <ul className="flex flex-wrap gap-2">
+                {profileState.profile.talents.map((talent) => (
+                  <li
+                    key={talent.id}
+                    className="rounded-full border border-border bg-secondary px-3 py-1 text-sm font-semibold"
+                  >
+                    {talent.name}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </ProfileSectionCard>
+
+          <ProfileResidencyDialog
+            profile={profileState.profile}
+            open={isResidencyDialogOpen}
+            onOpenChange={setIsResidencyDialogOpen}
+            onSaved={(profile) => {
+              setProfileState({ status: 'ready', profile });
+              setIsResidencyDialogOpen(false);
+              toast.success('Your residency is updated');
+              syncCurrentActor();
+            }}
           />
 
           <EmailChangeCard

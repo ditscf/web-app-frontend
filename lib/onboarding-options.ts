@@ -62,6 +62,36 @@ export const yearOfStudyJoinedHint =
 export const yearOfStudyJoinedPlaceholder = 'Choose intake year';
 export const yearOfStudyJoinedError = 'Choose the intake year you joined DIT.';
 
+export const residencyTypes = ['IN_CAMPUS', 'OFF_CAMPUS'] as const;
+export type ResidencyType = (typeof residencyTypes)[number];
+
+export const campusBlocks = [
+  'BLOCK_1',
+  'BLOCK_2',
+  'BLOCK_3',
+  'BLOCK_4',
+  'BLOCK_5',
+  'RAFIKI_HOSTELS',
+] as const;
+export type CampusBlock = (typeof campusBlocks)[number];
+
+export const campusBlockLabels: Record<CampusBlock, string> = {
+  BLOCK_1: 'Block 1',
+  BLOCK_2: 'Block 2',
+  BLOCK_3: 'Block 3',
+  BLOCK_4: 'Block 4',
+  BLOCK_5: 'Block 5',
+  RAFIKI_HOSTELS: 'Rafiki Hostels',
+};
+
+export function isCampusBlock(value: string): value is CampusBlock {
+  return (campusBlocks as readonly string[]).includes(value);
+}
+
+export function isResidencyType(value: string): value is ResidencyType {
+  return (residencyTypes as readonly string[]).includes(value);
+}
+
 export const ministryOptions = [
   'Praise Team',
   'Media Team',
