@@ -476,7 +476,10 @@ The list below is the current V1 rule set. It replaces the earlier open question
 **Ministry**
 
 - Ministries are predefined. V1 does not create or delete ministries.
-- During onboarding a member selects one or more ministries.
+- During onboarding a member records where they stay (in-campus hostel block 1–5, or off-campus location text). This is mandatory and the member may change it later on their own profile.
+- During onboarding a member selects zero or more ministries and zero or more talents from predefined lists, but must choose at least one ministry or at least one talent.
+- After onboarding the member cannot change ministry membership or talent membership.
+- Talents are social and welfare skills, not ministries. The Chairman or the General Secretary may add or remove a member's talent while the year is OPEN.
 - After onboarding the member cannot change ministry membership.
 - A Ministry Leader can add or remove a member, including a member who did not ask to join, and can see and manage membership only in the ministry they lead. The Chairman sees and manages membership in every ministry.
 

@@ -44,6 +44,15 @@ export type MemberDirectorySortOrder = 'asc' | 'desc';
 export interface MemberDirectoryFilters {
   q?: string;
   studyClass?: string;
+  residencyType?: 'IN_CAMPUS' | 'OFF_CAMPUS';
+  campusBlock?:
+    | 'BLOCK_1'
+    | 'BLOCK_2'
+    | 'BLOCK_3'
+    | 'BLOCK_4'
+    | 'BLOCK_5'
+    | 'RAFIKI_HOSTELS';
+  talentId?: string;
 }
 
 export interface MemberDirectoryListParams extends MemberDirectoryFilters {
@@ -60,6 +69,19 @@ const directoryRowSchema = z.object({
   lastName: z.string(),
   studyClass: z.string(),
   yearOfStudy: z.string(),
+  residencyType: z.enum(['IN_CAMPUS', 'OFF_CAMPUS']).nullable(),
+  campusBlock: z
+    .enum([
+      'BLOCK_1',
+      'BLOCK_2',
+      'BLOCK_3',
+      'BLOCK_4',
+      'BLOCK_5',
+      'RAFIKI_HOSTELS',
+    ])
+    .nullable(),
+  offCampusLocation: z.string().nullable(),
+  talents: z.array(z.string()),
 });
 
 export type MemberDirectoryRow = z.infer<typeof directoryRowSchema>;
@@ -89,6 +111,32 @@ const directorySummarySchema = z.object({
       count: z.number().int().nonnegative(),
     }),
   ),
+  byResidencyType: z.array(
+    z.object({
+      residencyType: z.enum(['IN_CAMPUS', 'OFF_CAMPUS']),
+      count: z.number().int().nonnegative(),
+    }),
+  ),
+  byCampusBlock: z.array(
+    z.object({
+      campusBlock: z.enum([
+        'BLOCK_1',
+        'BLOCK_2',
+        'BLOCK_3',
+        'BLOCK_4',
+        'BLOCK_5',
+        'RAFIKI_HOSTELS',
+      ]),
+      count: z.number().int().nonnegative(),
+    }),
+  ),
+  byTalent: z.array(
+    z.object({
+      talentId: z.string(),
+      talentName: z.string(),
+      count: z.number().int().nonnegative(),
+    }),
+  ),
 });
 
 export type MemberDirectorySummary = z.infer<typeof directorySummarySchema>;
@@ -98,6 +146,9 @@ function toFilterParams(filters: MemberDirectoryFilters): Record<string, string>
   const q = filters.q?.trim();
   if (q) params.q = q;
   if (filters.studyClass) params.studyClass = filters.studyClass;
+  if (filters.residencyType) params.residencyType = filters.residencyType;
+  if (filters.campusBlock) params.campusBlock = filters.campusBlock;
+  if (filters.talentId) params.talentId = filters.talentId;
   return params;
 }
 
