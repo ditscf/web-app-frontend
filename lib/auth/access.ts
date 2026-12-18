@@ -15,8 +15,8 @@ export function isResidencyRequired(actor: ActorProfile): boolean {
 }
 
 /**
- * Mirrors `member.approveAsGs` and `member.approveAsVgs`. `/auth/me` only returns offices for an
- * OPEN or CLOSED operative year, which are the year states that allow approval.
+ * Mirrors `member.approve` (GS or VGS). `/auth/me` only returns offices for an OPEN or CLOSED
+ * operative year, which are the year states that allow approval.
  */
 export function getApprovalStep(actor: ActorProfile): ApprovalStep | null {
   if (!actor.operativeYear) return null;

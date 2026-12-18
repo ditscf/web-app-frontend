@@ -14,7 +14,7 @@ Technical design for how the DITSCF-MS frontend decides what each member sees. B
 | Rule in `lib/auth/access.ts` | Mirrors backend policy action | Used for |
 |---|---|---|
 | `isOnboardingRequired(actor)` | The API's onboarding requirement on member routes | Onboarding gate, sign-in redirect |
-| `getApprovalStep(actor)` | `member.approveAsGs`, `member.approveAsVgs` | Which approve button the queue shows; home counts |
+| `getApprovalStep(actor)` | `member.approve` | GS/VGS queue access; home uses `canReviewApplications` |
 | `canReviewApplications(actor)` | `member.reviewApplications`, plus onboarding | Applications nav link and page; home counts |
 | `canRegisterAssisted(actor)` | `member.registerAssisted`: the General Secretary, year OPEN | Register a member on the applications page |
 | `canManageOwnProfile(actor)` | `member.viewOwn`, `member.editOwnProfile`: an Active Member | My profile |

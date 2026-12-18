@@ -16,7 +16,6 @@ export interface RegistrationRequest {
 }
 
 export interface ApprovalCounts {
-    waitingForGs: number;
-    waitingForVgs: number;
+    pending: number;
     isAtLimit: boolean;
 }

@@ -171,12 +171,11 @@ export function AssistedRegistrationForm({
 
     setIsSubmitting(true);
     try {
-      await registerAssistedApplication(trimmed);
+      const result = await registerAssistedApplication(trimmed);
       toast.success(
-        `Registration submitted for ${trimmed.firstName} ${trimmed.lastName}`,
+        `${trimmed.firstName} ${trimmed.lastName} is now a member`,
         {
-          description:
-            'It is waiting for the Vice General Secretary to approve.',
+          description: `Fellowship ID ${result.fellowshipId}. An activation email has been sent.`,
         },
       );
       onRegistered();
@@ -206,9 +205,8 @@ export function AssistedRegistrationForm({
           <div>
             <h2 className='text-lg font-bold text-foreground'>Register a member</h2>
             <p className='mt-1 text-sm text-muted-foreground'>
-              Enter their details. This counts as your approval step; the Vice General
-              Secretary must still approve before they become a member. The
-              registration expires in 48 hours if it is not completed.
+              Enter their details for someone you know in person. They become a member
+              immediately with a Fellowship ID and an activation email.
             </p>
           </div>
         </div>

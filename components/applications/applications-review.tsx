@@ -1,12 +1,6 @@
 'use client';
 
-import {
-  ClipboardCheck,
-  Clock,
-  Hourglass,
-  UserPlus,
-  UsersRound,
-} from 'lucide-react';
+import { ClipboardCheck, UserPlus, UsersRound } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { useCurrentActor } from '@/components/auth/current-actor-provider';
@@ -18,7 +12,6 @@ import {
 } from '@/components/dashboard/dashboard-page';
 import { NoAccess } from '@/components/dashboard/no-access';
 import { PageHeader } from '@/components/dashboard/page-header';
-import { StatusBadge } from '@/components/dashboard/status-badge';
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -33,7 +26,6 @@ import {
   approveApplication,
   listPendingApplications,
   PENDING_APPLICATIONS_LIMIT,
-  type ApprovalResult,
   type PendingApplication,
 } from '@/lib/api/applications';
 import {
@@ -44,8 +36,6 @@ import {
 import {
   canRegisterAssisted,
   canReviewApplications,
-  getApprovalStep,
-  type ApprovalStep,
 } from '@/lib/auth/access';
 import { yearOfStudyJoinedLabel } from '@/lib/onboarding-options';
 import { cn } from '@/lib/utils';
@@ -73,57 +63,6 @@ const birthDateFormat = new Intl.DateTimeFormat('en-GB', {
 
 function getFullName(application: PendingApplication): string {
   return `${application.applicant.firstName} ${application.applicant.lastName}`;
-}
-
-function formatTimeLeft(expiresAt: string): string {
-  const minutesLeft = Math.floor(
-    (new Date(expiresAt).getTime() - Date.now()) / 60_000,
-  );
-  if (minutesLeft < 1) return 'Expiring now';
-  if (minutesLeft < 60) return `Expires in ${minutesLeft} min`;
-  return `Expires in ${Math.floor(minutesLeft / 60)} h`;
-}
-
-function getMinutesLeft(expiresAt: string): number {
-  return Math.floor((new Date(expiresAt).getTime() - Date.now()) / 60_000);
-}
-
-function canApproveNow(
-  application: PendingApplication,
-  approvalStep: ApprovalStep,
-): boolean {
-  if (approvalStep === 'GENERAL_SECRETARY') {
-    if (application.gsApprovalRecorded) return false;
-    if (application.submissionSource === 'GS_ASSISTED') return false;
-    return true;
-  }
-  if (application.submissionSource === 'GS_ASSISTED') return true;
-  return application.gsApprovalRecorded;
-}
-
-function getApprovedMessage(
-  application: PendingApplication,
-  result: ApprovalResult,
-): { title: string; description: string } {
-  if (result.status === 'APPROVED') {
-    return {
-      title: `${getFullName(application)} is now a member`,
-      description: `Fellowship ID ${result.fellowshipId ?? ''}. An activation email has been sent.`,
-    };
-  }
-  return {
-    title: 'Your approval is recorded',
-    description: 'The Vice General Secretary approves next.',
-  };
-}
-
-function getStatusLine(application: PendingApplication): string {
-  if (application.submissionSource === 'GS_ASSISTED') {
-    return 'Registered by the General Secretary. Waiting for the Vice General Secretary.';
-  }
-  return application.gsApprovalRecorded
-    ? 'General Secretary has approved.'
-    : 'Waiting for the General Secretary.';
 }
 
 function SummaryStat({
@@ -174,7 +113,6 @@ function ApplicationCardSkeleton() {
 
 export function ApplicationsReview() {
   const actor = useCurrentActor();
-  const approvalStep = getApprovalStep(actor);
   const isAllowed = canReviewApplications(actor);
   const canRegister = canRegisterAssisted(actor);
   const [listState, setListState] = useState<ListState>({ status: 'loading' });
@@ -208,33 +146,13 @@ export function ApplicationsReview() {
   }, [isAllowed, loadAttempt]);
 
   const queueStats = useMemo(() => {
-    if (listState.status !== 'ready' || !approvalStep) {
-      return null;
-    }
-    const { applications } = listState;
-    let readyForYou = 0;
-    let waitingOnOthers = 0;
-    let expiringSoon = 0;
-
-    for (const application of applications) {
-      if (canApproveNow(application, approvalStep)) {
-        readyForYou += 1;
-      } else {
-        waitingOnOthers += 1;
-      }
-      if (getMinutesLeft(application.expiresAt) < 120) {
-        expiringSoon += 1;
-      }
-    }
-
+    if (listState.status !== 'ready') return null;
+    const total = listState.applications.length;
     return {
-      total: applications.length,
-      readyForYou,
-      waitingOnOthers,
-      expiringSoon,
-      isAtLimit: applications.length >= PENDING_APPLICATIONS_LIMIT,
+      total,
+      isAtLimit: total >= PENDING_APPLICATIONS_LIMIT,
     };
-  }, [listState, approvalStep]);
+  }, [listState]);
 
   function reloadList() {
     setLoadAttempt((attempt) => attempt + 1);
@@ -261,8 +179,9 @@ export function ApplicationsReview() {
     setIsApproving(true);
     try {
       const result = await approveApplication(application.applicationId);
-      const { title, description } = getApprovedMessage(application, result);
-      toast.success(title, { description });
+      toast.success(`${getFullName(application)} is now a member`, {
+        description: `Fellowship ID ${result.fellowshipId}. An activation email has been sent.`,
+      });
       reloadList();
     } catch (error) {
       const apiError = toApiError(error);
@@ -277,14 +196,9 @@ export function ApplicationsReview() {
     }
   }
 
-  if (!isAllowed || !approvalStep) return <NoAccess />;
+  if (!isAllowed) return <NoAccess />;
   if (listState.status === 'forbidden')
     return <NoAccess message={listState.message} />;
-
-  const roleLabel =
-    approvalStep === 'GENERAL_SECRETARY'
-      ? 'General Secretary queue'
-      : 'Vice General Secretary queue';
 
   return (
     <DashboardPage>
@@ -293,13 +207,12 @@ export function ApplicationsReview() {
         title="Registration approvals"
         description={
           isRegistering ? (
-            'Register someone who cannot submit the public form themselves.'
+            'Register someone you know in person. They become a member immediately.'
           ) : (
             <>
-              Self registrations need the General Secretary, then the Vice General
-              Secretary. GS-assisted applications skip straight to the VGS. Each
-              request expires <span className="font-semibold text-foreground">48 hours</span>{' '}
-              after submission. You are reviewing as {roleLabel}.
+              Self-service sign-ups appear here until you or the other secretary
+              approves. Either the General Secretary or the Vice General Secretary
+              can approve once; there is no time limit.
             </>
           )
         }
@@ -331,7 +244,7 @@ export function ApplicationsReview() {
       ) : null}
 
       {!isRegistering && listState.status === 'ready' && queueStats ? (
-        <div className="grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid min-w-0 gap-4 sm:grid-cols-2">
           <SummaryStat
             icon={UsersRound}
             label="In queue"
@@ -339,27 +252,17 @@ export function ApplicationsReview() {
             hint={
               queueStats.isAtLimit
                 ? `Showing the oldest ${PENDING_APPLICATIONS_LIMIT} applications`
-                : 'Pending registrations'
+                : 'Self-service registrations awaiting approval'
             }
           />
           <SummaryStat
             icon={ClipboardCheck}
-            label="Ready for you"
-            value={String(queueStats.readyForYou)}
+            label="Your action"
+            value={queueStats.total > 0 ? 'Approve when ready' : 'None pending'}
             hint={
-              queueStats.readyForYou === 1
-                ? '1 application needs your approval'
-                : `${queueStats.readyForYou} applications need your approval`
-            }
-          />
-          <SummaryStat
-            icon={Hourglass}
-            label="Waiting on others"
-            value={String(queueStats.waitingOnOthers)}
-            hint={
-              queueStats.expiringSoon > 0
-                ? `${queueStats.expiringSoon} expiring within 2 hours`
-                : 'Earlier approval steps still in progress'
+              queueStats.total > 0
+                ? 'Either secretary can complete each approval'
+                : 'New sign-ups will appear here'
             }
           />
         </div>
@@ -383,7 +286,7 @@ export function ApplicationsReview() {
       listState.applications.length === 0 ? (
         <EmptyState
           title="Queue is clear"
-          description="No applications are waiting for approval right now. New sign-ups will appear here when they need your step."
+          description="No self-service registrations are waiting for approval. New sign-ups will appear here."
         />
       ) : null}
 
@@ -408,7 +311,6 @@ export function ApplicationsReview() {
               <li key={application.applicationId}>
                 <ApplicationCard
                   application={application}
-                  approvalStep={approvalStep}
                   onApprove={() => setSelected(application)}
                 />
               </li>
@@ -428,9 +330,9 @@ export function ApplicationsReview() {
                 Approve {getFullName(selected)}?
               </AlertDialogTitle>
               <AlertDialogDescription>
-                {approvalStep === 'GENERAL_SECRETARY'
-                  ? "This records the General Secretary's approval. The Vice General Secretary approves next."
-                  : `This completes the approval. ${getFullName(selected)} becomes an Active Member, receives a Fellowship ID, and is emailed an activation notice. This can't be undone.`}
+                {getFullName(selected)} becomes an Active Member, receives a
+                Fellowship ID, and is emailed an activation notice. This cannot be
+                undone.
               </AlertDialogDescription>
               <AlertDialogFooter>
                 <AlertDialogCancel disabled={isApproving}>
@@ -455,54 +357,22 @@ export function ApplicationsReview() {
 
 function ApplicationCard({
   application,
-  approvalStep,
   onApprove,
 }: {
   application: PendingApplication;
-  approvalStep: ApprovalStep;
   onApprove: () => void;
 }) {
-  const { applicant, gsApprovalRecorded, submissionSource } = application;
-  const isAssisted = submissionSource === 'GS_ASSISTED';
-  const isWaitingForGs =
-    approvalStep === 'VICE_GENERAL_SECRETARY' && !gsApprovalRecorded;
-  const isAlreadyApprovedByGs =
-    approvalStep === 'GENERAL_SECRETARY' && gsApprovalRecorded;
-  const canApprove = canApproveNow(application, approvalStep);
-  const minutesLeft = getMinutesLeft(application.expiresAt);
-  const isUrgent = minutesLeft < 120;
+  const { applicant } = application;
 
   return (
-    <Card
-      className={cn(
-        'flex h-full flex-col p-6',
-        dashboardCardClassName,
-        canApprove && 'border-accent/40',
-        isUrgent && 'border-warning/50',
-      )}
-    >
+    <Card className={cn('flex h-full flex-col p-6', dashboardCardClassName, 'border-accent/40')}>
       <div className="flex flex-1 flex-col">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-lg font-bold text-foreground">
-                {getFullName(application)}
-              </h3>
-              {isAssisted ? <StatusBadge tone="info">GS assisted</StatusBadge> : null}
-              {canApprove ? <StatusBadge tone="accent">Your step</StatusBadge> : null}
-            </div>
-            <p className="mt-1 break-all text-sm text-muted-foreground">
-              {applicant.email}
-            </p>
-          </div>
-          <p
-            className={cn(
-              'inline-flex items-center gap-1.5 text-sm font-semibold',
-              isUrgent ? 'text-warning' : 'text-muted-foreground',
-            )}
-          >
-            <Clock size={16} aria-hidden />
-            {formatTimeLeft(application.expiresAt)}
+        <div className="min-w-0">
+          <h3 className="text-lg font-bold text-foreground">
+            {getFullName(application)}
+          </h3>
+          <p className="mt-1 break-all text-sm text-muted-foreground">
+            {applicant.email}
           </p>
         </div>
 
@@ -525,23 +395,11 @@ function ApplicationCard({
 
         <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
           <p className="text-sm text-muted-foreground">
-            {getStatusLine(application)}
+            Self-service registration — awaiting approval
           </p>
-          {isAlreadyApprovedByGs ? (
-            <p className="text-sm font-semibold text-foreground">
-              Waiting for the Vice General Secretary
-            </p>
-          ) : (
-            <Button
-              type="button"
-              size="sm"
-              onClick={onApprove}
-              disabled={isWaitingForGs}
-              className={cn(canApprove && 'min-w-28')}
-            >
-              Approve
-            </Button>
-          )}
+          <Button type="button" size="sm" onClick={onApprove} className="min-w-28">
+            Approve
+          </Button>
         </div>
       </div>
     </Card>
