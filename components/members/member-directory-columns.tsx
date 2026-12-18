@@ -4,7 +4,7 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { ArrowDownIcon, ArrowUpIcon, ChevronsUpDownIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { MemberDirectoryRow, MemberDirectorySortBy } from '@/lib/api/members';
-import { formatProfileResidency } from '@/lib/residency-display';
+import { formatMemberDirectoryResidency } from '@/lib/residency-display';
 
 function SortHeader({
   label,
@@ -109,16 +109,7 @@ export function createMemberDirectoryColumns(options: {
       id: 'residency',
       header: 'Residency',
       cell: ({ row }) => (
-        <span className="text-sm">{formatProfileResidency(row.original)}</span>
-      ),
-    },
-    {
-      id: 'talents',
-      header: 'Talents',
-      cell: ({ row }) => (
-        <span className="text-sm text-muted-foreground">
-          {row.original.talents.length > 0 ? row.original.talents.join(', ') : '—'}
-        </span>
+        <span className="text-sm">{formatMemberDirectoryResidency(row.original)}</span>
       ),
     },
   ];

@@ -8,10 +8,10 @@ The system is a fellowship management platform for DITSCF. It is a single source
 
 A person stays in the system across membership stages. History is not deleted.
 
-1. An applicant registers and becomes Pending.
-2. The General Secretary and the Vice General Secretary both take part in approval. One of them acting alone does not complete it.
-3. Approval creates a Fellowship ID and the person becomes an Active Member.
-4. If approval is not completed within 48 hours of submission, the application expires. The person must register again.
+1. An applicant registers online and becomes Pending until a secretary approves.
+2. Either the General Secretary or the Vice General Secretary approves once. That creates a Fellowship ID and the person becomes an Active Member.
+3. Pending self-service registrations do not expire on a deadline.
+4. The General Secretary may register someone in person (assisted registration) while the year is OPEN. That creates membership immediately.
 5. Graduation: the Chairman appoints a Graduation Chairman. Active Members apply themselves. The person becomes an Associate only after the Graduation Chairman confirms.
 6. An Associate remains in the system and does not belong to ministries or events. Their account is disabled. Associates do not sign in during the first version.
 
@@ -29,7 +29,7 @@ While a fellowship year is OPEN, the Chairman starts the year, creates events, a
 
 The Vice Chairman corrects a CLOSED event and archives that event. While a year is OPEN or CLOSED, the Chairman, Vice Chairman, General Secretary, and Vice General Secretary may view the fellowship member directory (name and Fellowship ID, with search, filters, and composition summaries).
 
-The Vice General Secretary’s defined duty is joint membership approval with the General Secretary.
+The General Secretary and Vice General Secretary both handle membership approvals: either one may approve a self-service registration once. The General Secretary may also register someone in person (immediate membership) while the year is OPEN.
 
 ## Ministries
 
@@ -55,7 +55,7 @@ Event lifecycle:
 
 `ACTIVE → CLOSED → ARCHIVED`
 
-The Event Chairman closes the event. While it is CLOSED, only the Vice Chairman may correct it. The Vice Chairman archives it. After that, nobody may change it.
+The Event Chairman closes the event. While it is CLOSED, only the Vice Chairman may correct it (including contributions). The Vice Chairman archives it. After that, nobody may change it.
 
 ## Fellowship year
 
