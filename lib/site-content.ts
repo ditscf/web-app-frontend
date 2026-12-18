@@ -242,13 +242,13 @@ export const attendanceBars = [38, 58, 46, 72, 88, 64, 96];
 
 export const leaders: Leader[] = [
   {
-    role: 'Chairman',
+    role: 'Chairperson',
     name: 'Godbless Kalist',
     text: 'Spiritual direction, unity, and vision alignment',
     image: chairperson,
   },
   {
-    role: 'Vice Chairman',
+    role: 'Vice Chairperson',
     name: 'Peaceness Frederick',
     text: 'Ministry operations and team coordination',
     image: viceChairperson,
@@ -261,7 +261,7 @@ export const leaders: Leader[] = [
   },
   {
     role: 'Vice General Secretary',
-    name: 'Jephter Maguru',
+    name: 'Jephthah Maguru',
     text: 'Member follow-up and documentation',
     image: viceSecretary,
   },
