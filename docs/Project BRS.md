@@ -9,11 +9,11 @@ The system shall provide one source of truth for fellowship membership, ministri
 The system shall:
 
 - Register an applicant with email (primary unique identifier), first name, last name, phone number, class, course, year of study, and date of birth.
-- Set the application to Pending.
-- Require both the General Secretary and the Vice General Secretary to take part before approval is complete.
-- Let the General Secretary submit a registration on a person's behalf while the year is OPEN. That submission counts as the General Secretary's participation. The Vice General Secretary must still approve. The General Secretary cannot also record an approval on a registration they assisted.
-- Generate a Fellowship ID when approval is complete, and set the person to Active Member.
-- Expire a Pending application 48 hours after submission if approval is not complete. The person must register again.
+- Set self-service applications to Pending until a secretary approves.
+- Let either the General Secretary or the Vice General Secretary approve a self-service registration once. That approval is complete: no second officer is required.
+- Let the General Secretary submit a registration on a person's behalf while the year is OPEN when they know the person in person. That assisted registration creates Active Membership immediately (Fellowship ID and activation email), with no pending queue step.
+- Generate a Fellowship ID when membership is created, and set the person to Active Member.
+- Keep self-service Pending applications until they are approved. They do not expire on a time limit.
 - Allow self registration and approval while a fellowship year is OPEN or CLOSED. GS-assisted registration is allowed only while the year is OPEN.
 - Allow only the member to change their own profile fields after approval, except date of birth.
 - Apply a change of email only after the member confirms a code sent to the new address.
@@ -58,7 +58,7 @@ The fellowship Treasurer records anonymous daily fellowship offerings (whole TZS
 
 The Vice Chairman may correct a CLOSED event and archive it. While a fellowship year is OPEN or CLOSED, the Vice Chairman may also view the fellowship member directory (see Member access).
 
-The Vice General Secretary’s defined duty is joint approval with the General Secretary. While a fellowship year is OPEN or CLOSED, the Vice General Secretary may also view the fellowship member directory (see Member access).
+The General Secretary and Vice General Secretary share responsibility for approving self-service registrations; either one may complete an approval. While a fellowship year is OPEN or CLOSED, both may view the fellowship member directory (see Member access).
 
 While a fellowship year is OPEN or CLOSED, the Chairman and the General Secretary may view the fellowship member directory (see Member access).
 
@@ -85,8 +85,9 @@ The system shall:
 - While the event is ACTIVE and the year is OPEN, let an onboarded member join an event as a self participant, and withdraw if they joined themselves.
 - While the event is ACTIVE, let the Event Chairman add committee participants manually (tagged as committee). Those members cannot withdraw themselves.
 - While the event is ACTIVE, let the Event Chairman manage venue, committee participants, and event operations.
+- While the event is ACTIVE, let the Event Chairman or Event Secretary create event sessions and mark present-only attendance for current participants. Fellowship-wide attendance and engagement scoring stay out of the first version.
 - Let the Event Treasurer manage that event’s contributions and event financial records (pledges and payments in whole TZS), not fellowship-wide finance. The Event Chairman and Event Secretary may view that event’s contribution ledger. The Vice Chairman may correct contributions while the event is CLOSED.
-- Let the Event Secretary handle day-to-day event administration, including activities and event reporting.
+- Let the Event Secretary handle day-to-day event administration, including activities and attendance marking.
 
 Event lifecycle:
 
@@ -112,7 +113,7 @@ When the year is CLOSED:
 - Ministry Leaders and Event Leaders cannot continue operational changes.
 - The Chairman may correct CLOSED year records.
 - Members may view CLOSED records.
-- Registration and joint approval continue.
+- Self-service registration and secretary approval continue.
 
 When the year is ARCHIVED, nobody may change the data, including the Chairman. A member may still view archived history.
 

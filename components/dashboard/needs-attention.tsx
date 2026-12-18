@@ -3,7 +3,6 @@
 import {
   ChevronRight,
   ClipboardCheck,
-  Hourglass,
   UsersRound,
   type LucideIcon,
 } from 'lucide-react';
@@ -21,10 +20,7 @@ import { listMinistryLeaders } from '@/lib/api/ministries';
 import {
   canAppointMinistryLeaders,
   canReviewApplications,
-  getApprovalStep,
-  type ApprovalStep,
 } from '@/lib/auth/access';
-import { FELLOWSHIP_OFFICE_LABELS } from '@/lib/auth/responsibility-labels';
 import type { ApprovalCounts } from '@/interfaces/interface';
 
 interface AttentionItem {
@@ -37,46 +33,18 @@ interface AttentionItem {
 const APPLICATIONS_PATH = '/dashboard/applications';
 const MINISTRIES_PATH = '/dashboard/ministries';
 
-function formatCount(
-  count: number,
-  isAtLimit: boolean,
-  waitingFor: string,
-): string {
-  if (count === 1 && !isAtLimit)
-    return `1 application is waiting for ${waitingFor}`;
-  return `${isAtLimit ? `${count}+` : count} applications are waiting for ${waitingFor}`;
-}
-
-function toAttentionItems(
-  step: ApprovalStep,
-  counts: ApprovalCounts,
-): AttentionItem[] {
-  const isGs = step === 'GENERAL_SECRETARY';
-  const mine = isGs ? counts.waitingForGs : counts.waitingForVgs;
-  const theirs = isGs ? counts.waitingForVgs : counts.waitingForGs;
-  const otherOffice =
-    FELLOWSHIP_OFFICE_LABELS[
-      isGs ? 'VICE_GENERAL_SECRETARY' : 'GENERAL_SECRETARY'
-    ];
-
-  const items: AttentionItem[] = [];
-  if (mine > 0) {
-    items.push({
-      key: 'applications-mine',
-      label: formatCount(mine, counts.isAtLimit, 'your approval'),
-      href: APPLICATIONS_PATH,
-      icon: ClipboardCheck,
-    });
-  }
-  if (theirs > 0) {
-    items.push({
-      key: 'applications-theirs',
-      label: formatCount(theirs, counts.isAtLimit, `the ${otherOffice}`),
-      href: APPLICATIONS_PATH,
-      icon: Hourglass,
-    });
-  }
-  return items;
+function toApplicationsItem(counts: ApprovalCounts): AttentionItem | null {
+  if (counts.pending === 0) return null;
+  const label =
+    counts.pending === 1 && !counts.isAtLimit
+      ? '1 self-registration is waiting for approval'
+      : `${counts.isAtLimit ? `${counts.pending}+` : counts.pending} self-registrations are waiting for approval`;
+  return {
+    key: 'applications-pending',
+    label,
+    href: APPLICATIONS_PATH,
+    icon: ClipboardCheck,
+  };
 }
 
 function toLeaderlessItem(count: number): AttentionItem | null {
@@ -98,9 +66,7 @@ function toLeaderlessItem(count: number): AttentionItem | null {
  */
 export function NeedsAttention() {
   const actor = useCurrentActor();
-  const approvalStep = canReviewApplications(actor)
-    ? getApprovalStep(actor)
-    : null;
+  const showApplications = canReviewApplications(actor);
   const canAppointLeaders = canAppointMinistryLeaders(actor);
   const [approvalCounts, setApprovalCounts] = useState<ApprovalCounts | null>(
     null,
@@ -108,18 +74,14 @@ export function NeedsAttention() {
   const [leaderlessCount, setLeaderlessCount] = useState<number | null>(null);
 
   useEffect(() => {
-    if (!approvalStep) return;
+    if (!showApplications) return;
     let isActive = true;
 
     listPendingApplications()
       .then((applications) => {
         if (!isActive) return;
-        const waitingForVgs = applications.filter(
-          (application) => application.gsApprovalRecorded,
-        ).length;
         setApprovalCounts({
-          waitingForGs: applications.length - waitingForVgs,
-          waitingForVgs,
+          pending: applications.length,
           isAtLimit: applications.length >= PENDING_APPLICATIONS_LIMIT,
         });
       })
@@ -130,7 +92,7 @@ export function NeedsAttention() {
     return () => {
       isActive = false;
     };
-  }, [approvalStep]);
+  }, [showApplications]);
 
   useEffect(() => {
     if (!canAppointLeaders) return;
@@ -139,7 +101,6 @@ export function NeedsAttention() {
     listMinistryLeaders()
       .then(({ operativeYear, ministries }) => {
         if (!isActive) return;
-        // Leaders can only be appointed while the year is OPEN, so the count only matters then.
         const isOpen = operativeYear?.status === 'OPEN';
         setLeaderlessCount(
           isOpen
@@ -160,10 +121,10 @@ export function NeedsAttention() {
     canAppointLeaders && leaderlessCount !== null
       ? toLeaderlessItem(leaderlessCount)
       : null;
+  const applicationItem =
+    approvalCounts !== null ? toApplicationsItem(approvalCounts) : null;
   const items = [
-    ...(approvalStep && approvalCounts
-      ? toAttentionItems(approvalStep, approvalCounts)
-      : []),
+    ...(applicationItem ? [applicationItem] : []),
     ...(leaderlessItem ? [leaderlessItem] : []),
   ];
   if (items.length === 0) return null;
@@ -178,34 +139,34 @@ export function NeedsAttention() {
           Open an item below to review applications or ministry leadership.
         </p>
       </div>
-      <ul className="grid min-w-0 gap-4 sm:grid-cols-2">
-        {items.map(({ key, label, href, icon: Icon }) => (
-          <li key={key}>
-            <Link href={href} className="group block h-full focus-visible:outline-hidden">
-              <Card
-                className={cn(
-                  'h-full p-5 transition-colors group-hover:bg-muted group-focus-visible:ring-2 group-focus-visible:ring-ring',
-                  dashboardCardClassName,
-                )}
+      <ul className="grid min-w-0 gap-3">
+        {items.map((item) => (
+          <li key={item.key}>
+            <Card
+              className={cn(
+                'group transition-colors hover:border-accent/40',
+                dashboardCardClassName,
+              )}
+            >
+              <Link
+                href={item.href}
+                className="flex items-center justify-between gap-4 p-4"
               >
-                <div className="flex items-start gap-3">
-                  <div className="flex size-10 shrink-0 items-center justify-center bg-warning/12 text-warning">
-                    <Icon size={20} aria-hidden />
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex size-10 shrink-0 items-center justify-center bg-accent/10 text-accent">
+                    <item.icon size={20} aria-hidden />
                   </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="font-semibold text-foreground">{label}</p>
-                    <p className="mt-1 text-xs font-semibold tracking-wide text-accent uppercase">
-                      Review now
-                    </p>
-                  </div>
-                  <ChevronRight
-                    size={18}
-                    className="mt-1 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground"
-                    aria-hidden
-                  />
+                  <span className="text-sm font-semibold text-foreground">
+                    {item.label}
+                  </span>
                 </div>
-              </Card>
-            </Link>
+                <ChevronRight
+                  size={18}
+                  className="shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5"
+                  aria-hidden
+                />
+              </Link>
+            </Card>
           </li>
         ))}
       </ul>

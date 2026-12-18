@@ -40,8 +40,8 @@ The platform is meant to become the operational system of record for fellowship 
 | Actor                              | Stated responsibility                                                                                                                                |
 | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Applicant / prospective member     | Registers. Status becomes Pending.                                                                                                                   |
-| General Secretary                  | Reviews and approves membership (with Vice General Secretary).                                                                                       |
-| Vice General Secretary             | Same approval authority as the General Secretary.                                                                                                    |
+| General Secretary                  | Approves self-service registrations (one step) or registers someone in person (immediate membership) while the year is OPEN.                          |
+| Vice General Secretary             | May approve self-service registrations in one step (same as the General Secretary).                                                                  |
 | Treasurer                          | Manages financial records.                                                                                                                           |
 | Chairman                           | Oversees fellowship governance and fellowship year closure.                                                                                          |
 | Vice Chairman                      | Named as a primary leadership role. No duty is specified.                                                                                            |
@@ -325,7 +325,7 @@ Outstanding balance is derived from pledges and payments. The calculation rule i
 
 - Access is role-based and aligned to the existing leadership structure.
 - Administrative access depends on responsibility.
-- General Secretary and Vice General Secretary approve members.
+- General Secretary or Vice General Secretary approves each self-service registration once. General Secretary may register someone in person (immediate membership).
 - Treasurer manages financial records.
 - Chairman oversees governance and fellowship year closure.
 - Event Chairman closes the event. Vision document: that is the only authority required.
@@ -460,17 +460,15 @@ The list below is the current V1 rule set. It replaces the earlier open question
 **Approval and profile**
 
 - Applicant → Pending → Active Member → Associate.
-- Pending expires 48 hours after submission if approval is not completed. The person must register again.
-- Both the General Secretary and the Vice General Secretary must take part. One of them acting alone does not complete approval. Approval creates the Fellowship ID. See "GS-assisted registration" for the assisted exception.
-- Applications may be submitted and approved while the year is OPEN or CLOSED. The 48-hour expiry continues while CLOSED. GS-assisted registration itself is allowed only while the year is OPEN.
+- Self-service pending registrations do not expire. They stay in the queue until the General Secretary or the Vice General Secretary approves once. Approval creates the Fellowship ID and sends the activation email.
+- Applications may be submitted and approved while the year is OPEN or CLOSED. GS-assisted registration itself is allowed only while the year is OPEN.
 - Required registration fields: email (primary unique identifier), first name, last name, phone, class, course, year of study, date of birth.
 - After approval, only the member may change those profile fields, except date of birth. See "Member profile" below.
 
 **GS-assisted registration — approved by the project owner**
 
-- The General Secretary may submit a registration on a person's behalf while the year is OPEN (`GS_ASSISTED`). That submission counts as the General Secretary's participation.
-- The Vice General Secretary must still approve before membership is created. The General Secretary cannot also record an approval decision on a registration they assisted.
-- Self-submitted registrations (`SELF`) still require a General Secretary decision and then a Vice General Secretary completion.
+- The General Secretary may submit a registration on a person's behalf while the year is OPEN (`GS_ASSISTED`). That creates Active Membership immediately (Fellowship ID and activation email).
+- Self-submitted registrations (`SELF`) stay pending until either the General Secretary or the Vice General Secretary approves once.
 - Design: `docs/design/assisted-registration.md`.
 
 **Ministry**

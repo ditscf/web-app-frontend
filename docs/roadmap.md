@@ -13,7 +13,7 @@ Each step follows the same loop: inspect, make the smallest change, verify, repo
 | Passwordless sign-in, the two sessions, `401`/`403` handling, sign-out, route protection | `docs/design/authentication.md` |
 | Visibility rules, no-access state, nav driven by rules | `docs/design/access-and-dashboard.md` |
 | Public sign-up wired to the API | `components/auth/sign-up-form.tsx` |
-| Applications queue with the two approval steps | `components/applications/applications-review.tsx` |
+| Applications queue (single-step GS/VGS approve; assisted instant) | `components/applications/applications-review.tsx` |
 | GS-assisted registration on the applications page | `docs/design/assisted-registration.md` |
 | Onboarding gate and ministry selection | `components/onboarding/` |
 | Home page with "Needs your attention" | `components/dashboard/needs-attention.tsx` |
@@ -47,7 +47,7 @@ Consumed the assisted-registration piece of backend step 3. Decisions: form on `
 | Endpoint | Who | Responses |
 | --- | --- | --- |
 | `POST /v1/applications/assisted` | GS, year OPEN | Same body and result shape as public sign-up. Stores `GS_ASSISTED`; counts as the GS step |
-| `GET /v1/applications/list` (extended) | GS or VGS | Each pending row includes `submissionSource` and `gsApprovalRecorded` (true for assisted without a GS decision row) |
+| `GET /v1/applications/list` | GS or VGS | Self-service pending rows only (assisted registrations do not appear) |
 
 ### Steps
 
