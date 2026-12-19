@@ -25,6 +25,13 @@ export const metadata: Metadata = {
       'Faith, fellowship, purpose, worship, outreach, leadership, and digital transformation at DIT.',
     type: 'website',
   },
+  icons: {
+    icon: [
+      { url: '/brand/ditscf-icon.svg', type: 'image/svg+xml' },
+      { url: '/favicon.ico', sizes: '32x32' },
+    ],
+    apple: '/apple-icon.png',
+  },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
