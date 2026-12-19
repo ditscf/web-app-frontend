@@ -40,6 +40,7 @@ In `lib/auth/access.ts`:
 - **Updates:** Committee posts (title + message) on the event for participants. Event Chairman, Secretary, or Treasurer while ACTIVE; Vice Chairman while CLOSED. Any onboarded member may read.
 - **ACTIVE:** Event Chairman may edit name/venue (header **Edit** dialog), manage roster (members + guests), and close.
 - **CLOSED:** Vice Chairman may correct name/venue (same dialog), roster, updates, and archive.
+- **ARCHIVED:** Read-only event page (roster, updates) for leadership and committee; nobody may change data.
 - **ARCHIVED:** Read-only.
 
 ## Files
