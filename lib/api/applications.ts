@@ -34,7 +34,9 @@ const pendingApplicationSchema = z.object({
   }),
 });
 
-const pendingApplicationsSchema = z.object({ applications: z.array(pendingApplicationSchema) });
+export const pendingApplicationsSchema = z.object({
+  applications: z.array(pendingApplicationSchema),
+});
 
 const approvalResultSchema = z.object({
   applicationId: z.string(),

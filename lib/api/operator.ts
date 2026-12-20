@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { pendingApplicationsSchema, type PendingApplication } from '@/lib/api/applications';
 import { apiClient, parseResponse } from '@/lib/api/client';
 import {
   directoryListSchema,
@@ -204,6 +205,13 @@ export async function listOperatorYears(): Promise<OperatorYear[]> {
 export async function getOperatorYear(yearId: string): Promise<OperatorYearDetail> {
   const { data } = await apiClient.get(`/v1/operator/years/${encodeURIComponent(yearId)}`);
   return parseResponse(operatorYearDetailSchema, data);
+}
+
+export type { PendingApplication };
+
+export async function listOperatorPendingApplications(): Promise<PendingApplication[]> {
+  const { data } = await apiClient.get('/v1/operator/applications/pending');
+  return parseResponse(pendingApplicationsSchema, data).applications;
 }
 
 export async function listOperatorMembers(

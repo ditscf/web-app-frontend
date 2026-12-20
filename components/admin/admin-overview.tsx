@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { ContactRound } from 'lucide-react';
 import { useAdminSession } from '@/components/admin/admin-session';
 import { ErrorState, LoadingState } from '@/components/dashboard/async-state';
 import {
@@ -13,7 +14,11 @@ import { StatusBadge } from '@/components/dashboard/status-badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { getUserFacingMessage } from '@/lib/api/errors';
-import { getOperatorYear, type OperatorYearDetail } from '@/lib/api/operator';
+import {
+  getOperatorMemberSummary,
+  getOperatorYear,
+  type OperatorYearDetail,
+} from '@/lib/api/operator';
 import {
   FELLOWSHIP_OFFICE_LABELS,
   FELLOWSHIP_YEAR_STATUS_LABELS,
@@ -22,7 +27,22 @@ import {
 export function AdminOverview() {
   const { selectedYear, yearStatus } = useAdminSession();
   const [detail, setDetail] = useState<OperatorYearDetail | null>(null);
+  const [memberTotal, setMemberTotal] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let current = true;
+    void getOperatorMemberSummary()
+      .then((summary) => {
+        if (current) setMemberTotal(summary.total);
+      })
+      .catch(() => {
+        if (current) setMemberTotal(null);
+      });
+    return () => {
+      current = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!selectedYear) {
@@ -57,6 +77,29 @@ export function AdminOverview() {
           ) : null
         }
       />
+
+      <Card className={dashboardCardClassName}>
+        <CardHeader className="flex flex-row items-center justify-between gap-3">
+          <CardTitle className="flex items-center gap-2">
+            <ContactRound size={20} className="text-accent" aria-hidden />
+            Member directory
+          </CardTitle>
+          <Button variant="outline" size="sm" asChild>
+            <Link href="/admin/members">View roster</Link>
+          </Button>
+        </CardHeader>
+        <CardContent className="text-sm text-muted-foreground">
+          {memberTotal != null ? (
+            <p>
+              <strong className="text-foreground">{memberTotal}</strong> Active
+              Members and Associates on the fellowship roster. Open the directory
+              for search, filters, and pending registrations.
+            </p>
+          ) : (
+            <p>Browse the full fellowship roster and pending sign-ups.</p>
+          )}
+        </CardContent>
+      </Card>
 
       <Card className={dashboardCardClassName}>
         <CardHeader>

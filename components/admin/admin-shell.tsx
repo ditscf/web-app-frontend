@@ -49,7 +49,7 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { href: '/admin', label: 'Overview', icon: House },
-  { href: '/admin/members', label: 'Members', icon: ContactRound },
+  { href: '/admin/members', label: 'Member directory', icon: ContactRound },
   { href: '/admin/offerings', label: 'Offerings', icon: HandCoins },
   { href: '/admin/catalog', label: 'Catalog', icon: Library },
   { href: '/admin/open-year', label: 'Open year', icon: CalendarRange },

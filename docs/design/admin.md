@@ -7,7 +7,7 @@ The console uses the same sidebar shell as the member dashboard.
 | Path | Content |
 | --- | --- |
 | `/admin` | Holiday status, selected year, and that year’s officers |
-| `/admin/members` | Read-only fellowship directory |
+| `/admin/members` | Officer-style directory (search, class chart, pagination) plus read-only pending registrations |
 | `/admin/offerings` | Read-only daily offerings for the selected year |
 | `/admin/open-year` | Open a later year during the holiday |
 | `/admin/catalog` | Manage ministries, talents, and fellowship events (replaces CLI seeding for catalogs) |
