@@ -90,9 +90,11 @@ function yAxisTop(maxValue: number): number {
 export function OfferingsDailyChart({
   points,
   isLoading,
+  emptyLabel = 'No offerings to chart yet. Add a daily total to see it here.',
 }: {
   points: OfferingSeriesPoint[];
   isLoading: boolean;
+  emptyLabel?: string;
 }) {
   const [range, setRange] = useState<OfferingChartRange>('365d');
 
@@ -164,7 +166,7 @@ export function OfferingsDailyChart({
           <p className="text-sm text-muted-foreground">Loading chart…</p>
         ) : points.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            No offerings to chart yet. Add a daily total to see it here.
+            {emptyLabel}
           </p>
         ) : dayCount === 0 ? (
           <p className="text-sm text-muted-foreground">

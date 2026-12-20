@@ -132,4 +132,4 @@ Items with a zero count are hidden, as is an item whose request fails. The whole
 
 - **Visibility can lag the API by one load.** The profile is loaded when a layout mounts. If an office changes while a member is signed in, links update on the next load; the API refuses any action in the meantime.
 - **Home counts can be stale.** They are loaded once per home visit, not refreshed live.
-- **Some modules are not built yet.** Remaining member access views (my events, past years) wait for their backend endpoints (see `docs/roadmap.md`).
+- **Member history** is on `/dashboard/events/mine` and `/dashboard/history`. Super admin uses `/admin`, not the member dashboard.

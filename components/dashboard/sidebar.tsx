@@ -5,6 +5,7 @@ import {
   ClipboardCheck,
   ContactRound,
   HandCoins,
+  History,
   House,
   Landmark,
   UserRound,
@@ -78,6 +79,18 @@ const NAV_ITEMS: NavItem[] = [
     href: '/dashboard/events',
     label: 'Events',
     icon: CalendarDays,
+    isVisible: canViewEvents,
+  },
+  {
+    href: '/dashboard/events/mine',
+    label: 'My events',
+    icon: CalendarDays,
+    isVisible: canViewEvents,
+  },
+  {
+    href: '/dashboard/history',
+    label: 'Past years',
+    icon: History,
     isVisible: canViewEvents,
   },
   {

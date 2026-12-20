@@ -48,9 +48,9 @@ import {
   archiveEvent,
   closeEvent,
   joinEvent,
+  getEvent,
   getEventParticipantMe,
   listEventParticipants,
-  listEvents,
   lookupEventParticipant,
   removeEventGuest,
   removeEventParticipant,
@@ -190,20 +190,15 @@ export function EventDetail({ eventId }: EventDetailProps) {
     setIsLoading(true);
     setLoadError(null);
     try {
-      const list = await listEvents();
-      const found = list.events.find((item) => item.id === eventId) ?? null;
-      if (!found) {
-        setIsForbidden(true);
-        return;
-      }
-      setSummary(found);
+      const detail = await getEvent(eventId);
+      setSummary(detail.event);
       await loadOwnParticipation();
       hasLoadedRoster.current = false;
       setLoadAttempt((attempt) => attempt + 1);
     } catch (error) {
       const apiError = toApiError(error);
       if (apiError.kind === 'unauthenticated') return;
-      if (apiError.kind === 'forbidden') {
+      if (apiError.kind === 'forbidden' || apiError.kind === 'not_found') {
         setIsForbidden(true);
         return;
       }

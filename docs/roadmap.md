@@ -29,14 +29,16 @@ Each step follows the same loop: inspect, make the smallest change, verify, repo
 | Fellowship offerings (anonymous daily totals) | `docs/design/offerings.md` |
 | Fellowship year closure and archive | `docs/design/year-closure.md` |
 | Graduation and event self-join / committee join source | `docs/design/graduation.md`, `docs/design/events.md` |
+| Member access: my events and past years | `/dashboard/events/mine`, `/dashboard/history` |
+| Super admin later-year open, year switcher, read-only members and offerings | `/admin` |
 
 ## Next
 
-Remaining member-access views (my events, past years).
+None for V1 member access. Super admin date-of-birth correction stays later.
 
 ## Blocked note
 
-Remaining member-access views still wait on backend endpoints where noted below.
+None.
 
 ## Phase record: GS-assisted registration (done 2026-10-19)
 
@@ -315,9 +317,7 @@ Consumed backend roadmap step 13. Scope: Graduation Chairman appointment, member
 
 ## Blocked: waiting for backend endpoints
 
-In the backend's build order (after step 13):
-
-1. **Member access views**: my events, CLOSED and ARCHIVED records (archived years only, after onboarding; the current CLOSED year read-only). My ministries was done with ministry membership. The officer directory is step 10c, not this item.
+None.
 
 ## Later
 

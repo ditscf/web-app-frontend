@@ -493,7 +493,7 @@ The list below is the current V1 rule set. It replaces the earlier open question
 
 **Fellowship year**
 
-- The Chairman starts the year. A holiday normally sits between years, so a new year does not start immediately.
+- The Chairman starts the year. After the first year, a super admin (not a fellowship office) may open a later year during the holiday and assign the five offices to existing Active Members. The super admin may also view the member directory and a selected year’s offerings. Those views are read-only. A holiday normally sits between years, so a new year does not start immediately.
 - The General Secretary requests closure. The request stays pending for 12 hours. If the Chairman does not confirm, the request expires and must be submitted again. The year does not close by itself.
 - The Chairman confirms CLOSED, and later archives the year.
 - CLOSED: Ministry Leader and Event Leader operations stop. The Chairman may correct CLOSED year records. Members may view them. Registration and GS/VGS approval continue.

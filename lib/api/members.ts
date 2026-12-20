@@ -86,7 +86,7 @@ const directoryRowSchema = z.object({
 
 export type MemberDirectoryRow = z.infer<typeof directoryRowSchema>;
 
-const directoryListSchema = z.object({
+export const directoryListSchema = z.object({
   members: z.array(directoryRowSchema),
   page: z.number().int().positive(),
   pageSize: z.number().int().positive(),
@@ -96,7 +96,7 @@ const directoryListSchema = z.object({
 
 export type MemberDirectoryList = z.infer<typeof directoryListSchema>;
 
-const directorySummarySchema = z.object({
+export const directorySummarySchema = z.object({
   total: z.number().int().nonnegative(),
   byStudyClass: z.array(
     z.object({
@@ -141,7 +141,7 @@ const directorySummarySchema = z.object({
 
 export type MemberDirectorySummary = z.infer<typeof directorySummarySchema>;
 
-function toFilterParams(filters: MemberDirectoryFilters): Record<string, string> {
+export function toFilterParams(filters: MemberDirectoryFilters): Record<string, string> {
   const params: Record<string, string> = {};
   const q = filters.q?.trim();
   if (q) params.q = q;
@@ -152,7 +152,7 @@ function toFilterParams(filters: MemberDirectoryFilters): Record<string, string>
   return params;
 }
 
-function toListParams(params: MemberDirectoryListParams = {}): Record<string, string> {
+export function toListParams(params: MemberDirectoryListParams = {}): Record<string, string> {
   const query = toFilterParams(params);
   if (params.page != null) query.page = String(params.page);
   if (params.pageSize != null) query.pageSize = String(params.pageSize);

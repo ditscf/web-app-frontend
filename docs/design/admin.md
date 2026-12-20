@@ -1,0 +1,17 @@
+# Super admin UI
+
+`/admin/signin` and `/admin` are outside the member dashboard. They use the operator cookie, not Auth.js. Operator sign-in mirrors the member two-step code flow: email, then a centered 6-box OTP with resend and change-email actions.
+
+The console uses the same sidebar shell as the member dashboard.
+
+| Path | Content |
+| --- | --- |
+| `/admin` | Holiday status, selected year, and that year’s officers |
+| `/admin/members` | Read-only fellowship directory |
+| `/admin/offerings` | Read-only daily offerings for the selected year |
+| `/admin/open-year` | Open a later year during the holiday |
+| `/admin/catalog` | Manage ministries, talents, and fellowship events (replaces CLI seeding for catalogs) |
+
+The header year dropdown switches overview officers and offerings. The member directory is the current roster, not a historical snapshot.
+
+The operator can view these records. Recording offerings, editing members, and other office work stay on `/dashboard`.

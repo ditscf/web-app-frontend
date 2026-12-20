@@ -1,18 +1,18 @@
-body:has(.member-dashboard) {
+body:has(:is(.member-dashboard, .admin-dashboard)) {
   --member-blue: #104366;
   --member-gold: #e2a54d;
   --accent: var(--member-blue);
   --accent-foreground: #ffffff;
 }
 
-.member-dashboard {
+:is(.member-dashboard, .admin-dashboard) {
   --primary: var(--member-gold);
   --primary-foreground: var(--member-blue);
   --ring: var(--member-blue);
   background: var(--background);
 }
 
-body:has(.member-dashboard) :is([data-sidebar="sidebar"], [data-slot="sidebar-container"]) {
+body:has(:is(.member-dashboard, .admin-dashboard)) :is([data-sidebar="sidebar"], [data-slot="sidebar-container"]) {
   --sidebar: #091f36;
   --sidebar-foreground: #eff5fb;
   --sidebar-accent: #183950;
@@ -22,35 +22,35 @@ body:has(.member-dashboard) :is([data-sidebar="sidebar"], [data-slot="sidebar-co
   color: var(--sidebar-foreground);
 }
 
-body:has(.member-dashboard) [data-slot="sidebar-menu-button"] {
+body:has(:is(.member-dashboard, .admin-dashboard)) [data-slot="sidebar-menu-button"] {
   border-radius: 0.625rem;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  body:has(.member-dashboard) [data-slot="sidebar-menu-button"] {
+  body:has(:is(.member-dashboard, .admin-dashboard)) [data-slot="sidebar-menu-button"] {
     transition: background-color 180ms ease-in-out, color 180ms ease-in-out, box-shadow 180ms ease-in-out, width 180ms ease-in-out, height 180ms ease-in-out, padding 180ms ease-in-out;
   }
 }
 
-body:has(.member-dashboard) [data-slot="sidebar-menu-button"][data-active="true"] {
+body:has(:is(.member-dashboard, .admin-dashboard)) [data-slot="sidebar-menu-button"][data-active="true"] {
   background: transparent;
   color: var(--sidebar-foreground);
 }
 
-body:has(.member-dashboard) [data-slot="sidebar-menu-button"]:hover {
+body:has(:is(.member-dashboard, .admin-dashboard)) [data-slot="sidebar-menu-button"]:hover {
   background: var(--member-gold);
   color: #091f36;
 }
 
-body:has(.member-dashboard) [data-slot="sidebar-group-label"] {
+body:has(:is(.member-dashboard, .admin-dashboard)) [data-slot="sidebar-group-label"] {
   color: #b8cadb;
 }
 
-.member-dashboard [data-slot="sidebar-trigger"] {
+:is(.member-dashboard, .admin-dashboard) [data-slot="sidebar-trigger"] {
   border-radius: 0.5rem;
 }
 
-.member-dashboard :is(h1, h2, h3, h4, h5, h6, [data-slot='card-title']) {
+:is(.member-dashboard, .admin-dashboard) :is(h1, h2, h3, h4, h5, h6, [data-slot='card-title']) {
   font-family: var(--font-heading), sans-serif;
 }
 

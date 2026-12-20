@@ -28,6 +28,47 @@ const eventsListSchema = z.object({
   events: z.array(eventSummarySchema),
 });
 
+const eventYearRefSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  status: z.enum(['OPEN', 'CLOSED', 'ARCHIVED']),
+});
+
+const eventDetailSchema = z.object({
+  event: eventSummarySchema,
+  fellowshipYear: eventYearRefSchema,
+});
+
+const ownEventsSchema = z.object({
+  events: z.array(
+    z.object({
+      event: eventSummarySchema,
+      fellowshipYear: eventYearRefSchema,
+      joinSource: z.enum(['SELF', 'COMMITTEE']),
+      since: z.string(),
+      until: z.string().nullable(),
+    }),
+  ),
+});
+
+const yearHistorySchema = z.object({
+  years: z.array(
+    z.object({
+      id: z.string(),
+      label: z.string(),
+      status: z.enum(['OPEN', 'CLOSED', 'ARCHIVED']),
+      startedAt: z.string().nullable(),
+      closedAt: z.string().nullable(),
+      archivedAt: z.string().nullable(),
+    }),
+  ),
+});
+
+const yearEventsSchema = z.object({
+  fellowshipYear: eventYearRefSchema,
+  events: z.array(eventSummarySchema),
+});
+
 const createdEventSchema = z.object({
   event: z.object({
     id: z.string(),
@@ -175,6 +216,10 @@ const statusChangeSchema = z.object({
 export type EventRole = z.infer<typeof eventRoleSchema>;
 export type EventStatus = z.infer<typeof eventStatusSchema>;
 export type EventSummary = z.infer<typeof eventSummarySchema>;
+export type EventDetail = z.infer<typeof eventDetailSchema>;
+export type OwnEvents = z.infer<typeof ownEventsSchema>;
+export type YearHistory = z.infer<typeof yearHistorySchema>;
+export type YearEvents = z.infer<typeof yearEventsSchema>;
 export type EventsList = z.infer<typeof eventsListSchema>;
 export type CommitteeAppointment = z.infer<typeof committeeAppointmentSchema>;
 export type EventAttendee = z.infer<typeof eventAttendeeSchema>;
@@ -199,6 +244,28 @@ export type EventParticipantLookup = z.infer<typeof participantLookupSchema>;
 export async function listEvents(): Promise<EventsList> {
   const { data } = await apiClient.get('/v1/events/list');
   return parseResponse(eventsListSchema, data);
+}
+
+export async function getEvent(eventId: string): Promise<EventDetail> {
+  const { data } = await apiClient.get(`/v1/events/${encodeURIComponent(eventId)}`);
+  return parseResponse(eventDetailSchema, data);
+}
+
+export async function listOwnEvents(): Promise<OwnEvents> {
+  const { data } = await apiClient.get('/v1/events/mine');
+  return parseResponse(ownEventsSchema, data);
+}
+
+export async function listYearHistory(): Promise<YearHistory> {
+  const { data } = await apiClient.get('/v1/events/history/years');
+  return parseResponse(yearHistorySchema, data);
+}
+
+export async function listEventsForYear(yearId: string): Promise<YearEvents> {
+  const { data } = await apiClient.get(
+    `/v1/events/history/years/${encodeURIComponent(yearId)}`,
+  );
+  return parseResponse(yearEventsSchema, data);
 }
 
 export async function createEvent(input: {
