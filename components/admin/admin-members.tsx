@@ -33,7 +33,6 @@ import {
   listOperatorPendingApplications,
   type PendingApplication,
 } from '@/lib/api/operator';
-import { yearOfStudyJoinedLabel } from '@/lib/onboarding-options';
 import { cn } from '@/lib/utils';
 
 const CLASS_ALL = 'all';
@@ -264,9 +263,7 @@ function PendingRegistrationsTable({ rows }: { rows: PendingApplication[] }) {
             <TableCell className="text-sm tabular-nums">{row.applicant.phone}</TableCell>
             <TableCell className="text-sm">{row.applicant.class}</TableCell>
             <TableCell className="text-sm">{row.applicant.course}</TableCell>
-            <TableCell className="text-sm">
-              {yearOfStudyJoinedLabel(row.applicant.yearOfStudy)}
-            </TableCell>
+            <TableCell className="text-sm">{row.applicant.yearOfStudy}</TableCell>
             <TableCell className="text-sm text-muted-foreground">
               {submittedFormat.format(new Date(row.submittedAt))}
             </TableCell>
