@@ -193,6 +193,7 @@ const operatorOfferingsSeriesSchema = z.object({
 });
 
 export type OperatorYear = z.infer<typeof operatorYearSchema>;
+export type OperatorYearRef = z.infer<typeof operatorYearRefSchema>;
 export type OperatorYearDetail = z.infer<typeof operatorYearDetailSchema>;
 export type OperatorOfferingsList = z.infer<typeof operatorOfferingsListSchema>;
 export type OperatorOfferingsSeries = z.infer<typeof operatorOfferingsSeriesSchema>;
@@ -351,7 +352,7 @@ export async function deleteOperatorTalent(talentId: string): Promise<void> {
 }
 
 export async function listOperatorYearEvents(yearId: string): Promise<{
-  fellowshipYear: OperatorYear;
+  fellowshipYear: OperatorYearRef;
   events: OperatorFellowshipEvent[];
 }> {
   const { data } = await apiClient.get(
