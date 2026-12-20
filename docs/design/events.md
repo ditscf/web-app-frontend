@@ -7,13 +7,16 @@ Consumes backend roadmap steps 10, 10b (attendance), and 13 (participant self-jo
 | Path | Who | Content |
 | --- | --- | --- |
 | `/dashboard/events` | Any onboarded member (`canViewEvents`) | Operative-year event list; create for Chairman while OPEN |
-| `/dashboard/events/[eventId]` | Same; `403` / missing event → no-access | Committee, updates, participants, details, close, archive |
+| `/dashboard/events/mine` | Same | Events the member joined, including past years |
+| `/dashboard/history` | Same | Fellowship years, including archived |
+| `/dashboard/history/[yearId]` | Same | Events for one year, read-only when archived |
+| `/dashboard/events/[eventId]` | Same; `403` / missing event → no-access | Committee, updates, participants, details, close, archive. Loads `GET /v1/events/:eventId` so past-year events open |
 
 Nav: Events item in `components/dashboard/sidebar.tsx`, visible when `canViewEvents`.
 
 ## API helpers
 
-`lib/api/events.ts` — Zod-parsed clients for list, create, committee, participants (merged roster with guests, join, withdraw, member add/remove), guests (add/remove), updates, close, archive. Contribution helpers are kept for a future V2 UI.
+`lib/api/events.ts` — Zod-parsed clients for list, my events, year history, one event, create, committee, participants (merged roster with guests, join, withdraw, member add/remove), guests (add/remove), updates, close, archive. Contribution helpers are kept for a future V2 UI.
 
 ## Visibility rules
 

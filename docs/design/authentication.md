@@ -18,6 +18,7 @@ Rules:
 - There is no bearer token and no second API credential.
 - Roles and responsibilities are never stored in the Auth.js session. They come from `GET /v1/auth/me` on each dashboard load, so a change on the API takes effect on the next load.
 - When the two sessions disagree, the API wins: a `401` from the API signs the user out of Auth.js.
+- Super admin uses a separate operator cookie (`ditscf.operator`) on `/admin`. It is not an Auth.js session and is not mixed into the member dashboard. See `docs/design/admin.md`.
 
 ## Flows
 

@@ -22,6 +22,15 @@ export const YEAR_STATUS_LABELS: Record<OperativeYearStatus, string> = {
   CLOSED: 'Closed',
 };
 
+export const FELLOWSHIP_YEAR_STATUS_LABELS: Record<
+  OperativeYearStatus | 'ARCHIVED',
+  string
+> = {
+  OPEN: 'Open',
+  CLOSED: 'Closed',
+  ARCHIVED: 'Archived',
+};
+
 export const EVENT_STATUS_LABELS: Record<CurrentEventStatus, string> = {
   ACTIVE: 'Active',
   CLOSED: 'Closed',

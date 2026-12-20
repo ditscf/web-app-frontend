@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { Plus } from 'lucide-react';
 import { EventPhotoCard } from '@/components/events/event-photo-card';
 import { useEffect, useState } from 'react';
@@ -82,6 +83,18 @@ export function EventsOverview() {
                 {YEAR_STATUS_LABELS[operativeYear.status]}
               </StatusBadge>
             ) : null}
+            <Link
+              href="/dashboard/events/mine"
+              className="text-sm font-semibold text-accent hover:underline"
+            >
+              My events
+            </Link>
+            <Link
+              href="/dashboard/history"
+              className="text-sm font-semibold text-accent hover:underline"
+            >
+              Past years
+            </Link>
             {canCreate ? (
               <Button type="button" onClick={() => setIsCreateOpen(true)}>
                 <Plus />

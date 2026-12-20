@@ -84,7 +84,7 @@ MCP-specific workflows and decisions should be documented under `docs/mcp/`.
 
 ## Current Phase
 
-V1 dashboard features through event updates and offerings are implemented (`docs/roadmap.md`). Event contributions **UI is V2** (backend APIs exist). **Next:** remaining member-access views (step 14).
+V1 dashboard features through member-access views (my events, past years) are implemented (`docs/roadmap.md`). Event contributions **UI is V2** (backend APIs exist). Super admin later-year open, year switcher, and read-only members and offerings are at `/admin`. Later: super admin date-of-birth correction.
 
 When the parent workspace is open, shared coordination lives in `../docs/PROJECT_CONTEXT.md` (outside this Git repo).
 

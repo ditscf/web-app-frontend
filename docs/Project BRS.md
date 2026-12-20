@@ -99,7 +99,7 @@ Event lifecycle:
 
 The system shall:
 
-- Let the Chairman start a fellowship year.
+- Let the Chairman start a fellowship year. After the first year, a super admin (not a fellowship office) may open a later year during the holiday and assign the five offices to existing Active Members. The super admin may also view the member directory and a selected year’s offerings. Those views are read-only.
 - Keep a holiday period between years. Do not open the next year immediately.
 - Let the General Secretary request closure.
 - Keep that request pending for 12 hours. If the Chairman does not confirm it, expire the request. Do not close the year automatically.
