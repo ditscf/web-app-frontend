@@ -37,6 +37,7 @@ In `lib/auth/access.ts`:
 
 ## UI behaviour
 
+- **Event card photos:** Grid cards use `getEventCardPhotoUrl` (`lib/event-card-photo.ts`). Name matching is case-insensitive (for example `mission` or `outreach` → `/images/gallery/outreach.webp`); otherwise the card cycles through `eventPhotoUrls` by list position. Photos are not stored on the event record.
 - **Create:** Chairman enters name and optional venue. Event starts ACTIVE.
 - **Committee:** Active-member lookup (`GET /v1/members/lookup/:fellowshipId`), then confirm. Associates are refused by that lookup. After appoint, `refresh()` so `/auth/me` event roles update. Appoint also creates a `COMMITTEE` participant.
 - **Participants:** Members without leadership or event-committee roles see **Join** / **Withdraw** only (`GET …/participants/me`). The paginated roster (`EventParticipantsTable`) is for fellowship Chairman or Vice Chairman and that event’s committee (`canViewEventParticipantRoster`); one table lists **members** (Fellowship ID, ACTIVE/ASSOCIATE) and **guests** (name + phone, no account). Filters: type, participation (members), search. Event Chairman (ACTIVE) or Vice Chairman (CLOSED) may **add member** by Fellowship ID, **add guest** (outreach visitors / alumni not in the DB), and remove either from the roster.
