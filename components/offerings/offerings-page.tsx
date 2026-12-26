@@ -43,6 +43,7 @@ import { getUserFacingMessage, toApiError } from '@/lib/api/errors';
 import {
   getOfferingsSeries,
   listOfferings,
+  offeringDayTotal,
   removeOffering,
   type OfferingSeriesPoint,
   type OfferingView,
@@ -187,7 +188,11 @@ export function OfferingsPage() {
 
   function handleEditRow(row: OfferingView) {
     setUpsertMode('edit');
-    setUpsertInitial({ offeredOn: row.offeredOn, amountTzs: row.amountTzs });
+    setUpsertInitial({
+      offeredOn: row.offeredOn,
+      amountTzs: row.amountTzs,
+      secretAmountTzs: row.secretAmountTzs,
+    });
     setUpsertOpen(true);
   }
 
@@ -207,8 +212,8 @@ export function OfferingsPage() {
         title="Offerings"
         description={
           yearLabel
-            ?  `Daily totals for ${yearLabel}.`
-            : 'Daily fellowship offering totals.'
+            ? `General and secret offering totals for ${yearLabel}.`
+            : 'Daily fellowship general and secret offering totals.'
         }
         actions={
           canMutate ? (
@@ -255,7 +260,11 @@ export function OfferingsPage() {
                     <div>
                       <p className="font-medium">{formatOfferedOn(row.offeredOn)}</p>
                       <p className="text-sm text-muted-foreground">
-                        {formatTzs(row.amountTzs)}
+                        General {formatTzs(row.amountTzs)} · Secret{' '}
+                        {formatTzs(row.secretAmountTzs)}
+                      </p>
+                      <p className="text-sm font-medium text-foreground">
+                        Day total {formatTzs(offeringDayTotal(row))}
                       </p>
                     </div>
                     {canMutate ? (
@@ -300,7 +309,7 @@ export function OfferingsPage() {
                       }
                     >
                       <SelectTrigger
-                        className="h-9 w-[4.5rem]"
+                        className="h-9 w-18"
                         aria-label="Rows per page"
                       >
                         <SelectValue />
@@ -371,7 +380,7 @@ export function OfferingsPage() {
           <AlertDialogTitle>Remove offering?</AlertDialogTitle>
           <AlertDialogDescription>
             {removeTarget
-              ? `Remove ${formatTzs(removeTarget.amountTzs)} recorded on ${formatOfferedOn(removeTarget.offeredOn)}?`
+              ? `Remove ${formatTzs(offeringDayTotal(removeTarget))} (general + secret) recorded on ${formatOfferedOn(removeTarget.offeredOn)}?`
               : null}
           </AlertDialogDescription>
           <AlertDialogFooter>

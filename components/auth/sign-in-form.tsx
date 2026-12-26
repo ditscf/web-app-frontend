@@ -14,10 +14,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp';
 import { Label } from '@/components/ui/label';
-import { DASHBOARD_HOME_PATH, ONBOARDING_PATH } from '@/constants/constant';
 import { getCurrentActor, requestLoginCode, verifyLoginCode, type ActorProfile } from '@/lib/api/auth';
 import { getUserFacingMessage, isApiError, toApiError } from '@/lib/api/errors';
-import { isOnboardingRequired } from '@/lib/auth/access';
+import { resolvePostAuthPath } from '@/lib/auth/access';
 import { toSessionUser } from '@/lib/auth/session-user';
 import { cn } from '@/lib/utils';
 import { LOGIN_CODE_LENGTH, loginCodeSchema, loginEmailSchema } from '@/lib/validation';
@@ -71,7 +70,37 @@ export function SignInForm() {
   const [codeError, setCodeError] = useState<string | null>(null);
   const [isRequestingCode, setIsRequestingCode] = useState(false);
   const [isSigningIn, setIsSigningIn] = useState(false);
+  const [isCheckingSession, setIsCheckingSession] = useState(true);
   const canVerify = loginCodeSchema.safeParse(code).success && !isSigningIn;
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function resumeExistingSession(): Promise<void> {
+      try {
+        const actor = await getCurrentActor();
+        if (cancelled) return;
+        const result = await signIn('credentials', {
+          ...toSessionUser(actor),
+          redirect: false,
+        });
+        if (cancelled) return;
+        if (result?.ok && !result.error) {
+          router.replace(resolvePostAuthPath(actor));
+          return;
+        }
+      } catch {
+        // No API session, or network error — show the sign-in form.
+      }
+      if (!cancelled) setIsCheckingSession(false);
+    }
+
+    void resumeExistingSession();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [router]);
 
   useEffect(() => {
     if (step === 'code') document.getElementById(CODE_INPUT_ID)?.focus();
@@ -129,7 +158,7 @@ export function SignInForm() {
     }
 
     toast.success('Signed in successfully');
-    router.replace(isOnboardingRequired(result.actor) ? ONBOARDING_PATH : DASHBOARD_HOME_PATH);
+    router.replace(resolvePostAuthPath(result.actor));
   }
 
   async function handleResendCode() {
@@ -155,6 +184,14 @@ export function SignInForm() {
     setCode('');
     setCodeError(null);
     setStep('email');
+  }
+
+  if (isCheckingSession) {
+    return (
+      <p className="text-center text-sm text-muted-foreground" aria-live="polite">
+        Checking your session…
+      </p>
+    );
   }
 
   return (

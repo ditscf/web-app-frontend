@@ -7,6 +7,7 @@ const offeringSchema = z.object({
   id: z.string(),
   offeredOn: z.string(),
   amountTzs: z.number().int(),
+  secretAmountTzs: z.number().int(),
   updatedAt: z.string(),
 });
 
@@ -43,6 +44,7 @@ const offeringRemovedSchema = z.object({
     id: z.string(),
     offeredOn: z.string(),
     amountTzs: z.number().int(),
+    secretAmountTzs: z.number().int(),
   }),
   removedAt: z.string(),
 });
@@ -57,6 +59,7 @@ const offeringsSeriesSchema = z.object({
     z.object({
       offeredOn: z.string(),
       amountTzs: z.number().int(),
+      secretAmountTzs: z.number().int(),
     }),
   ),
 });
@@ -65,6 +68,10 @@ export type OfferingsList = z.infer<typeof offeringsListSchema>;
 export type OfferingView = z.infer<typeof offeringSchema>;
 export type OfferingsSeries = z.infer<typeof offeringsSeriesSchema>;
 export type OfferingSeriesPoint = OfferingsSeries['points'][number];
+
+export function offeringDayTotal(row: Pick<OfferingView, 'amountTzs' | 'secretAmountTzs'>): number {
+  return row.amountTzs + row.secretAmountTzs;
+}
 
 export interface ListOfferingsParams {
   page?: number;
@@ -86,6 +93,7 @@ export async function getOfferingsSeries(): Promise<OfferingsSeries> {
 export async function upsertOffering(input: {
   offeredOn: string;
   amountTzs: number;
+  secretAmountTzs: number;
 }): Promise<z.infer<typeof offeringChangedSchema>> {
   const { data } = await apiClient.put('/v1/offerings', input);
   return parseResponse(offeringChangedSchema, data);

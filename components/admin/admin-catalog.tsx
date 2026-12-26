@@ -42,8 +42,12 @@ import {
   listOperatorTalents,
   listOperatorYearEvents,
   updateOperatorEvent,
+  deleteOperatorEventCover,
+  deleteOperatorMinistryCover,
   updateOperatorMinistry,
   updateOperatorTalent,
+  uploadOperatorEventCover,
+  uploadOperatorMinistryCover,
   type OperatorFellowshipEvent,
   type OperatorMinistry,
   type OperatorTalent,
@@ -157,6 +161,14 @@ export function AdminCatalog() {
               rows={ministries}
               onEdit={(ministry) => setMinistryDialog({ mode: 'edit', ministry })}
               onDelete={(ministry) => setDeleteTarget({ type: 'ministry', item: ministry })}
+              onCoverChange={async (ministryId, file) => {
+                await uploadOperatorMinistryCover(ministryId, file);
+                await load();
+              }}
+              onCoverRemove={async (ministryId) => {
+                await deleteOperatorMinistryCover(ministryId);
+                await load();
+              }}
             />
           ) : section === 'talents' && talents ? (
             <TalentsTable
@@ -170,6 +182,14 @@ export function AdminCatalog() {
               yearLabel={selectedYear?.label}
               yearOpen={yearOpen}
               onEdit={(event) => setEventDialog({ mode: 'edit', event })}
+              onCoverChange={async (eventId, file) => {
+                await uploadOperatorEventCover(eventId, file);
+                await load();
+              }}
+              onCoverRemove={async (eventId) => {
+                await deleteOperatorEventCover(eventId);
+                await load();
+              }}
             />
           ) : null}
         </CardContent>
@@ -305,14 +325,64 @@ function CatalogLoading() {
   );
 }
 
+function CoverUploadCell({
+  hasCover,
+  onUpload,
+  onRemove,
+}: {
+  hasCover: boolean;
+  onUpload: (file: File) => Promise<void>;
+  onRemove: () => Promise<void>;
+}) {
+  return (
+    <div className="flex flex-col gap-1">
+      <Input
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        className="max-w-44 text-xs"
+        onChange={async (event) => {
+          const file = event.target.files?.[0];
+          if (!file) return;
+          try {
+            await onUpload(file);
+            toast.success('Cover updated');
+          } catch (error) {
+            toast.error(getUserFacingMessage(toApiError(error)));
+          } finally {
+            event.target.value = '';
+          }
+        }}
+      />
+      {hasCover ? (
+        <Button
+          type="button"
+          variant="link"
+          className="h-auto justify-start p-0 text-xs"
+          onClick={() => {
+            void onRemove()
+              .then(() => toast.success('Cover removed'))
+              .catch((error) => toast.error(getUserFacingMessage(toApiError(error))));
+          }}
+        >
+          Remove cover
+        </Button>
+      ) : null}
+    </div>
+  );
+}
+
 function MinistriesTable({
   rows,
   onEdit,
   onDelete,
+  onCoverChange,
+  onCoverRemove,
 }: {
   rows: OperatorMinistry[];
   onEdit: (row: OperatorMinistry) => void;
   onDelete: (row: OperatorMinistry) => void;
+  onCoverChange: (ministryId: string, file: File) => Promise<void>;
+  onCoverRemove: (ministryId: string) => Promise<void>;
 }) {
   if (rows.length === 0) {
     return <EmptyCatalog message="No ministries yet. Add the first one above." />;
@@ -322,6 +392,7 @@ function MinistriesTable({
       <TableHeader>
         <TableRow>
           <TableHead>Name</TableHead>
+          <TableHead>Cover</TableHead>
           <TableHead className="text-right">Members</TableHead>
           <TableHead className="text-right">Leaders</TableHead>
           <TableHead className="w-[7rem]" />
@@ -331,6 +402,13 @@ function MinistriesTable({
         {rows.map((row) => (
           <TableRow key={row.id}>
             <TableCell className="font-medium">{row.name}</TableCell>
+            <TableCell>
+              <CoverUploadCell
+                hasCover={row.coverStorageKey !== null}
+                onUpload={(file) => onCoverChange(row.id, file)}
+                onRemove={() => onCoverRemove(row.id)}
+              />
+            </TableCell>
             <TableCell className="text-right tabular-nums">{row.activeMemberCount}</TableCell>
             <TableCell className="text-right tabular-nums">{row.currentLeaderCount}</TableCell>
             <TableCell>
@@ -396,11 +474,15 @@ function EventsTable({
   yearLabel,
   yearOpen,
   onEdit,
+  onCoverChange,
+  onCoverRemove,
 }: {
   rows: OperatorFellowshipEvent[];
   yearLabel?: string;
   yearOpen: boolean;
   onEdit: (row: OperatorFellowshipEvent) => void;
+  onCoverChange: (eventId: string, file: File) => Promise<void>;
+  onCoverRemove: (eventId: string) => Promise<void>;
 }) {
   if (rows.length === 0) {
     return (
@@ -418,6 +500,7 @@ function EventsTable({
       <TableHeader>
         <TableRow>
           <TableHead>Name</TableHead>
+          <TableHead>Cover</TableHead>
           <TableHead>Venue</TableHead>
           <TableHead>Status</TableHead>
           <TableHead className="w-[4rem]" />
@@ -429,6 +512,13 @@ function EventsTable({
           return (
             <TableRow key={row.id}>
               <TableCell className="font-medium">{row.name}</TableCell>
+              <TableCell>
+                <CoverUploadCell
+                  hasCover={row.coverStorageKey !== null}
+                  onUpload={(file) => onCoverChange(row.id, file)}
+                  onRemove={() => onCoverRemove(row.id)}
+                />
+              </TableCell>
               <TableCell className="text-muted-foreground">
                 {row.venue ?? '—'}
               </TableCell>

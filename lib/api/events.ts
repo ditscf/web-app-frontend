@@ -17,6 +17,8 @@ const eventSummarySchema = z.object({
   id: z.string(),
   name: z.string(),
   venue: z.string().nullable(),
+  coverStorageKey: z.string().uuid().nullable(),
+  coverMimeType: z.string().nullable(),
   status: eventStatusSchema,
   committee: z.array(committeeMemberSchema),
 });

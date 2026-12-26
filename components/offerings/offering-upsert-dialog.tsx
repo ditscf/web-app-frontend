@@ -17,6 +17,7 @@ import { upsertOffering } from '@/lib/api/offerings';
 export interface OfferingUpsertInitialValues {
   offeredOn: string;
   amountTzs: number;
+  secretAmountTzs: number;
 }
 
 interface OfferingUpsertDialogProps {
@@ -27,6 +28,13 @@ interface OfferingUpsertDialogProps {
   onSaved: () => void | Promise<void>;
 }
 
+function parseWholeTzs(draft: string): number | null {
+  if (draft.trim() === '') return 0;
+  const n = Number(draft);
+  if (!Number.isInteger(n) || n < 0) return null;
+  return n;
+}
+
 export function OfferingUpsertDialog({
   open,
   onOpenChange,
@@ -35,18 +43,21 @@ export function OfferingUpsertDialog({
   onSaved,
 }: OfferingUpsertDialogProps) {
   const [offeredOn, setOfferedOn] = useState('');
-  const [amountDraft, setAmountDraft] = useState('');
+  const [generalDraft, setGeneralDraft] = useState('');
+  const [secretDraft, setSecretDraft] = useState('');
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
     if (!open) return;
     if (mode === 'edit' && initialValues) {
       setOfferedOn(initialValues.offeredOn);
-      setAmountDraft(String(initialValues.amountTzs));
+      setGeneralDraft(String(initialValues.amountTzs));
+      setSecretDraft(String(initialValues.secretAmountTzs));
       return;
     }
     setOfferedOn('');
-    setAmountDraft('');
+    setGeneralDraft('');
+    setSecretDraft('');
   }, [open, mode, initialValues]);
 
   function handleClose() {
@@ -67,15 +78,20 @@ export function OfferingUpsertDialog({
       toast.error('Enter the offering date as YYYY-MM-DD.');
       return;
     }
-    const amountTzs = Number(amountDraft);
-    if (!Number.isInteger(amountTzs) || amountTzs < 1) {
-      toast.error('Enter a whole TZS amount of at least 1.');
+    const amountTzs = parseWholeTzs(generalDraft);
+    const secretAmountTzs = parseWholeTzs(secretDraft);
+    if (amountTzs === null || secretAmountTzs === null) {
+      toast.error('Enter whole TZS amounts (0 or more) for general and secret offerings.');
+      return;
+    }
+    if (amountTzs + secretAmountTzs < 1) {
+      toast.error('Enter at least 1 TZS in the general or secret offering.');
       return;
     }
 
     setIsSaving(true);
     try {
-      await upsertOffering({ offeredOn, amountTzs });
+      await upsertOffering({ offeredOn, amountTzs, secretAmountTzs });
       toast.success(
         mode === 'add'
           ? `Offering saved for ${offeredOn}`
@@ -116,15 +132,30 @@ export function OfferingUpsertDialog({
               />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="offering-amount">Amount (TZS)</Label>
+              <Label htmlFor="offering-general">General offering (TZS)</Label>
               <Input
-                id="offering-amount"
+                id="offering-general"
                 inputMode="numeric"
-                value={amountDraft}
-                onChange={(change) => setAmountDraft(change.target.value)}
+                placeholder="0"
+                value={generalDraft}
+                onChange={(change) => setGeneralDraft(change.target.value)}
                 disabled={isSaving}
               />
             </div>
+            <div className="grid gap-2">
+              <Label htmlFor="offering-secret">Secret offering (TZS)</Label>
+              <Input
+                id="offering-secret"
+                inputMode="numeric"
+                placeholder="0"
+                value={secretDraft}
+                onChange={(change) => setSecretDraft(change.target.value)}
+                disabled={isSaving}
+              />
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Record both parts for the same day. At least one amount must be 1 TZS or more.
+            </p>
             <div className="flex flex-wrap items-center justify-end gap-3">
               <Button
                 type="button"

@@ -1,5 +1,6 @@
 import NextAuth, { type User } from 'next-auth';
 import Credentials from 'next-auth/providers/credentials';
+import { SIGN_IN_PATH } from '@/constants/constant';
 import { sessionUserSchema } from '@/lib/auth/session-user';
 
 const SESSION_MAX_AGE_SECONDS = 60 * 60;
@@ -30,7 +31,11 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     signIn: '/auth/signin',
   },
   callbacks: {
-    authorized({ auth }) {
+    authorized({ auth, request }) {
+      const { pathname } = request.nextUrl;
+      if (pathname === SIGN_IN_PATH || pathname.startsWith(`${SIGN_IN_PATH}/`)) {
+        return true;
+      }
       return Boolean(auth?.user);
     },
     jwt({ token, user }) {

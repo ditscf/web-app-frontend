@@ -31,14 +31,26 @@ Each step follows the same loop: inspect, make the smallest change, verify, repo
 | Graduation and event self-join / committee join source | `docs/design/graduation.md`, `docs/design/events.md` |
 | Member access: my events and past years | `/dashboard/events/mine`, `/dashboard/history` |
 | Super admin later-year open, year switcher, read-only members and offerings | `/admin` |
+| Super admin: operator sign-in (OTP), catalog (ministries, talents, events), pending registrations on member directory | `docs/design/admin.md`, `/admin/catalog`, `/admin/members` |
+| Event list card photos (keyword + static assets; not uploaded media) | `lib/event-card-photo.ts`, `docs/design/events.md` |
 
-## Next
+## V1 status
 
-None for V1 member access. Super admin date-of-birth correction stays later.
+**Done.** Production is in use. Super admin date-of-birth correction and account recovery stay **V2** — see workspace [`docs/V2_KICKOFF.md`](../../docs/V2_KICKOFF.md).
 
-## Blocked note
+## V2 steps
 
-None.
+| # | Step | Status | Where |
+| --- | --- | --- | --- |
+| V2-1 | Ministry and event cover images (admin catalog upload; dashboard cards) | Done | `docs/design/admin.md`, `docs/design/events.md`, `backend/docs/design/media-assets.md` |
+| V2-2 | Fellowship service attendance UI | Done | `/dashboard/fellowship-attendance`, `backend/docs/design/fellowship-attendance.md` |
+| V2-3 | Fellowship cashbook UI | Done | `/dashboard/cashbook`, `docs/design/cashbook.md`, `backend/docs/design/fellowship-cashbook.md` |
+
+## Blocked / deferred
+
+| Item | Reason |
+| --- | --- |
+| Event contributions ledger UI | **Deferred** until payment APIs exist — manual ledger UI unrealistic without gateway (Dec 2026). Backend step 11 APIs unchanged. |
 
 ## Phase record: GS-assisted registration (done 2026-10-19)
 
@@ -323,6 +335,6 @@ None.
 
 - Choose the visual design, then keep or remove the remaining DITSCF styling listed in `docs/design/custom-styling.md`.
 - Honour `callbackUrl` after sign-in (same-site paths only).
-- Redirect signed-in users away from `/auth/signin`.
+- ~~Redirect signed-in users away from `/auth/signin`.~~ Done (`proxy.ts`, sign-in session resume).
 - Production API domain (`api.ditscf.com`) and `TRUST_PROXY=true` on the host.
 - Automated frontend tests.

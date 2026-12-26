@@ -29,7 +29,7 @@ import {
   listOperatorOfferings,
   type OperatorOfferingsList,
 } from '@/lib/api/operator';
-import type { OfferingSeriesPoint } from '@/lib/api/offerings';
+import { offeringDayTotal, type OfferingSeriesPoint } from '@/lib/api/offerings';
 
 const DEFAULT_PAGE_SIZE = 20;
 const PAGE_SIZE_OPTIONS = [10, 20, 50, 100] as const;
@@ -133,7 +133,13 @@ export function AdminOfferings() {
                   {list?.offerings.map((row) => (
                     <li key={row.id} className="py-3">
                       <p className="font-medium">{formatOfferedOn(row.offeredOn)}</p>
-                      <p className="text-sm text-muted-foreground">{formatTzs(row.amountTzs)}</p>
+                      <p className="text-sm text-muted-foreground">
+                        General {formatTzs(row.amountTzs)} · Secret{' '}
+                        {formatTzs(row.secretAmountTzs)}
+                      </p>
+                      <p className="text-sm font-medium text-foreground">
+                        Day total {formatTzs(offeringDayTotal(row))}
+                      </p>
                     </li>
                   ))}
                 </ul>
@@ -151,7 +157,7 @@ export function AdminOfferings() {
                         setPage(1);
                       }}
                     >
-                      <SelectTrigger className="h-9 w-[4.5rem]" aria-label="Rows per page">
+                      <SelectTrigger className="h-9 w-18" aria-label="Rows per page">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>

@@ -1,4 +1,5 @@
 import type { ActorProfile, FellowshipOffice } from '@/lib/api/auth';
+import { DASHBOARD_HOME_PATH, ONBOARDING_PATH } from '@/constants/constant';
 
 // These rules only decide what the UI shows. The API decides every action, so each rule names
 // the backend policy action it mirrors and must stay in step with it. `/auth/me` only reports
@@ -8,6 +9,11 @@ export type ApprovalStep = Extract<FellowshipOffice, 'GENERAL_SECRETARY' | 'VICE
 
 export function isOnboardingRequired(actor: ActorProfile): boolean {
   return !actor.onboardingCompleted;
+}
+
+/** Where to send a member after Auth.js and the API session are both valid. */
+export function resolvePostAuthPath(actor: ActorProfile): string {
+  return isOnboardingRequired(actor) ? ONBOARDING_PATH : DASHBOARD_HOME_PATH;
 }
 
 export function isResidencyRequired(actor: ActorProfile): boolean {
@@ -146,6 +152,29 @@ export function canViewOfferings(actor: ActorProfile): boolean {
   );
 }
 
+/** Mirrors `fellowshipAttendance.view` while the year is operative. */
+export function canViewFellowshipAttendance(actor: ActorProfile): boolean {
+  return actor.onboardingCompleted && actor.residencyCaptured && actor.operativeYear !== null;
+}
+
+/** GS or VGS while OPEN; Chairman may correct while CLOSED via API policy. */
+export function canManageFellowshipAttendance(actor: ActorProfile): boolean {
+  if (!actor.onboardingCompleted || !actor.residencyCaptured || !actor.operativeYear) {
+    return false;
+  }
+  const { offices } = actor.responsibilities;
+  if (isYearOpen(actor)) {
+    return (
+      offices.includes('GENERAL_SECRETARY') ||
+      offices.includes('VICE_GENERAL_SECRETARY')
+    );
+  }
+  if (actor.operativeYear.status === 'CLOSED') {
+    return offices.includes('CHAIRMAN');
+  }
+  return false;
+}
+
 /** Mirrors `offering.manage`: Treasurer while the year is OPEN. */
 export function canManageOfferings(actor: ActorProfile): boolean {
   return (
@@ -162,6 +191,21 @@ export function canCorrectClosedYearOfferings(actor: ActorProfile): boolean {
     actor.operativeYear?.status === 'CLOSED' &&
     isChairman(actor)
   );
+}
+
+/** Mirrors `fellowshipCashbook.view` (same officers as offerings). */
+export function canViewFellowshipCashbook(actor: ActorProfile): boolean {
+  return canViewOfferings(actor);
+}
+
+/** Mirrors `fellowshipCashbook.manage` (Treasurer, year OPEN). */
+export function canManageFellowshipCashbook(actor: ActorProfile): boolean {
+  return canManageOfferings(actor);
+}
+
+/** Chairman correcting cashbook while CLOSED. */
+export function canCorrectClosedYearCashbook(actor: ActorProfile): boolean {
+  return canCorrectClosedYearOfferings(actor);
 }
 
 /** GS or Chairman may open the year-closure page while there is an operative year. */

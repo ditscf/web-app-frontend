@@ -10,7 +10,7 @@ The console uses the same sidebar shell as the member dashboard.
 | `/admin/members` | Officer-style directory (search, class chart, pagination) plus read-only pending registrations |
 | `/admin/offerings` | Read-only daily offerings for the selected year |
 | `/admin/open-year` | Open a later year during the holiday |
-| `/admin/catalog` | Manage ministries, talents, and fellowship events (replaces CLI seeding for catalogs) |
+| `/admin/catalog` | Manage ministries, talents, and fellowship events (replaces CLI seeding for catalogs); upload or remove ministry/event **cover images** (JPEG/PNG/WebP, max 5 MB) shown on member dashboards with static fallback when empty |
 
 The header year dropdown switches overview officers and offerings. The member directory is the current roster, not a historical snapshot.
 

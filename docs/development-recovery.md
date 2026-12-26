@@ -2,7 +2,7 @@
 
 Supplements [`docs/roadmap.md`](roadmap.md). Cross-repo context: [`../../docs/PROJECT_CONTEXT.md`](../../docs/PROJECT_CONTEXT.md) (workspace root, not in this Git repo).
 
-Last updated: **9 Nov 2026**.
+Last updated: **23 Dec 2026**.
 
 ## Cursor chat references
 
@@ -14,28 +14,19 @@ Last updated: **9 Nov 2026**.
 
 Stored under Cursor’s local `agent-transcripts` for `Users-gilbertmunuo-Gilbert-apps-ditscf-ms-frontend`.
 
-## Timeline (frontend-focused)
+## Current snapshot (Dec 2026)
 
-| When | Milestone |
-| --- | --- |
-| Oct 1 2026 | Auth pages, sign-up steps, sonner, onboarding-options |
-| Oct 2–3 2026 | Auth.js integration, dashboard shell, applications queue |
-| Oct 5–6 2026 | Profile, ministries, lookup; ministry rule fixes after backend update |
-| Oct 6 2026 | Full shadcn/Radix migration (`docs/design/ui-components.md`) |
-| Oct 19 2026 | GS-assisted form; dashboard UX pass; Vercel analytics/speed insights (`aa0a82e`) |
+- **V1:** Dashboard, member access, events, offerings, year closure, graduation — **Done**.
+- **Production:** Live on Vercel; API on VPS (`backend/docs/deploy/vps.md`).
+- **Super admin:** `/admin` — catalog, members (incl. pending), offerings, open-year.
+- **Event card images:** keyword/static (`lib/event-card-photo.ts`); uploads are V2.
+- **Phase 2:** [`../../docs/V2_KICKOFF.md`](../../docs/V2_KICKOFF.md).
 
-**Done (Nov 2026):** Event Management and attendance UI (`/dashboard/events`, sessions/rolls). Still blocked: contributions, year closure, graduation, my-events history (see roadmap **Blocked**).
+## Stack
 
-## Stack (current)
-
-Documented in [`docs/design/ui-components.md`](design/ui-components.md): shadcn (Radix + Sera), Tailwind v4, brand tokens manually mapped in `app/globals.css` (re-apply after preset changes — see [`docs/design/custom-styling.md`](design/custom-styling.md)).
+Documented in [`docs/design/ui-components.md`](design/ui-components.md): shadcn (Radix), Tailwind v4, brand tokens in `app/globals.css` (see [`docs/design/custom-styling.md`](design/custom-styling.md)).
 
 ## Known limitations
 
-- Auth.js session name/email may lag profile updates; screens use `/auth/me` (`docs/roadmap.md`).
-- Landing “Events” section is marketing content only — not connected to Event Management APIs.
-
-## Git snapshot (Nov 2026 inspection)
-
-- Branch: `feature/member-events` → `origin/feature/member-events`
-- Clean working tree aside from normal `.next` / dev artifacts
+- Auth.js session name/email may lag profile updates; screens use `/auth/me`.
+- Landing ministries/events are marketing (`lib/site-content.ts`) — not the live catalog/API.

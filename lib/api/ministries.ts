@@ -1,7 +1,12 @@
 import { z } from 'zod';
 import { apiClient, parseResponse } from '@/lib/api/client';
 
-const ministrySchema = z.object({ id: z.string(), name: z.string() });
+const ministrySchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  coverStorageKey: z.string().uuid().nullable(),
+  coverMimeType: z.string().nullable(),
+});
 
 const ministryListSchema = z.object({ ministries: z.array(ministrySchema) });
 
