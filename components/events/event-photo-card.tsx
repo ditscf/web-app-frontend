@@ -6,10 +6,20 @@ import { EVENT_STATUS_LABELS } from '@/lib/auth/responsibility-labels';
 import { getEventCardPhotoUrl } from '@/lib/event-card-photo';
 const dateLabel = new Intl.DateTimeFormat('en-GB', { dateStyle: 'medium', timeZone: 'UTC' });
 
-export function EventPhotoCard({ event, index, nextDate }: { event: EventSummary; index: number; nextDate?: string }) {
+export function EventPhotoCard({
+  event,
+  index,
+  nextDate,
+  eventsBasePath = '/dashboard/events',
+}: {
+  event: EventSummary;
+  index: number;
+  nextDate?: string;
+  eventsBasePath?: string;
+}) {
   const fallbackSrc = getEventCardPhotoUrl(event.name, index);
   return (
-    <Link href={`/dashboard/events/${event.id}`} className="group relative isolate flex h-full min-h-52 flex-col justify-end overflow-hidden rounded-[12px] bg-[#091f36] p-5 text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+    <Link href={`${eventsBasePath}/${event.id}`} className="group relative isolate flex h-full min-h-52 flex-col justify-end overflow-hidden rounded-[12px] bg-[#091f36] p-5 text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
       {event.coverStorageKey ? (
         <AuthenticatedCoverImage
           storageKey={event.coverStorageKey}

@@ -45,6 +45,7 @@ Each step follows the same loop: inspect, make the smallest change, verify, repo
 | V2-1 | Ministry and event cover images (admin catalog upload; dashboard cards) | Done | `docs/design/admin.md`, `docs/design/events.md`, `backend/docs/design/media-assets.md` |
 | V2-2 | Fellowship service attendance UI | Done | `/dashboard/fellowship-attendance`, `backend/docs/design/fellowship-attendance.md` |
 | V2-3 | Fellowship cashbook UI | Done | `/dashboard/cashbook`, `docs/design/cashbook.md`, `backend/docs/design/fellowship-cashbook.md` |
+| V2-4 | Associate realm: signup, `/associates/dashboard`, officers UI, landing leadership | Done (E2E / prod rollout pending) | `docs/design/associate-access.md` |
 
 ## Blocked / deferred
 

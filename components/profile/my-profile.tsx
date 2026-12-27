@@ -122,6 +122,7 @@ export function MyProfile() {
   const actor = useCurrentActor();
   const refreshActor = useRefreshCurrentActor();
   const isAllowed = canManageOwnProfile(actor);
+  const isAssociate = actor.membershipStatus === 'ASSOCIATE';
   const [profileState, setProfileState] = useState<ProfileState>({
     status: 'loading',
   });
@@ -298,58 +299,64 @@ export function MyProfile() {
             onSaved={handleSaved}
           />
 
-          <ProfileSectionCard
-            title="Residency"
-            icon={Home}
-            action={
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="shrink-0 normal-case tracking-normal text-accent"
-                onClick={() => setIsResidencyDialogOpen(true)}
-              >
-                <PencilLine size={14} aria-hidden />
-                Edit residency
-              </Button>
-            }
-          >
-            <DetailItem
-              label="Where you stay"
-              value={formatProfileResidency(profileState.profile)}
+          {!isAssociate ? (
+            <ProfileSectionCard
+              title="Residency"
+              icon={Home}
+              action={
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="shrink-0 normal-case tracking-normal text-accent"
+                  onClick={() => setIsResidencyDialogOpen(true)}
+                >
+                  <PencilLine size={14} aria-hidden />
+                  Edit residency
+                </Button>
+              }
+            >
+              <DetailItem
+                label="Where you stay"
+                value={formatProfileResidency(profileState.profile)}
+              />
+            </ProfileSectionCard>
+          ) : null}
+
+          {!isAssociate ? (
+            <ProfileSectionCard title="Talents" icon={Sparkles}>
+              {profileState.profile.talents.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  You have no talents on file. The Chairman or General Secretary can add them.
+                </p>
+              ) : (
+                <ul className="flex flex-wrap gap-2">
+                  {profileState.profile.talents.map((talent) => (
+                    <li
+                      key={talent.id}
+                      className="rounded-full border border-border bg-secondary px-3 py-1 text-sm font-semibold"
+                    >
+                      {talent.name}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </ProfileSectionCard>
+          ) : null}
+
+          {!isAssociate ? (
+            <ProfileResidencyDialog
+              profile={profileState.profile}
+              open={isResidencyDialogOpen}
+              onOpenChange={setIsResidencyDialogOpen}
+              onSaved={(profile) => {
+                setProfileState({ status: 'ready', profile });
+                setIsResidencyDialogOpen(false);
+                toast.success('Your residency is updated');
+                syncCurrentActor();
+              }}
             />
-          </ProfileSectionCard>
-
-          <ProfileSectionCard title="Talents" icon={Sparkles}>
-            {profileState.profile.talents.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                You have no talents on file. The Chairman or General Secretary can add them.
-              </p>
-            ) : (
-              <ul className="flex flex-wrap gap-2">
-                {profileState.profile.talents.map((talent) => (
-                  <li
-                    key={talent.id}
-                    className="rounded-full border border-border bg-secondary px-3 py-1 text-sm font-semibold"
-                  >
-                    {talent.name}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </ProfileSectionCard>
-
-          <ProfileResidencyDialog
-            profile={profileState.profile}
-            open={isResidencyDialogOpen}
-            onOpenChange={setIsResidencyDialogOpen}
-            onSaved={(profile) => {
-              setProfileState({ status: 'ready', profile });
-              setIsResidencyDialogOpen(false);
-              toast.success('Your residency is updated');
-              syncCurrentActor();
-            }}
-          />
+          ) : null}
 
           <EmailChangeCard
             email={profileState.profile.email}

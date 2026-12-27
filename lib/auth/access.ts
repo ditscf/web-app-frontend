@@ -1,5 +1,36 @@
 import type { ActorProfile, FellowshipOffice } from '@/lib/api/auth';
-import { DASHBOARD_HOME_PATH, ONBOARDING_PATH } from '@/constants/constant';
+import {
+  ASSOCIATES_DASHBOARD_HOME_PATH,
+  ASSOCIATES_ONBOARDING_PATH,
+  DASHBOARD_HOME_PATH,
+  ONBOARDING_PATH,
+} from '@/constants/constant';
+
+export type AssociateOffice =
+  | 'CHAIRMAN'
+  | 'VICE_CHAIRMAN'
+  | 'GENERAL_SECRETARY'
+  | 'VICE_GENERAL_SECRETARY'
+  | 'TREASURER'
+  | 'VICE_TREASURER'
+  | 'BOARD_MEMBER';
+
+export type AssociateApprovalStep = Extract<
+  AssociateOffice,
+  'GENERAL_SECRETARY' | 'VICE_GENERAL_SECRETARY'
+>;
+
+export function isAssociateMember(actor: ActorProfile): boolean {
+  return actor.membershipStatus === 'ASSOCIATE';
+}
+
+export function isActiveMember(actor: ActorProfile): boolean {
+  return actor.membershipStatus === 'ACTIVE';
+}
+
+export function resolveOnboardingPath(actor: ActorProfile): string {
+  return isAssociateMember(actor) ? ASSOCIATES_ONBOARDING_PATH : ONBOARDING_PATH;
+}
 
 // These rules only decide what the UI shows. The API decides every action, so each rule names
 // the backend policy action it mirrors and must stay in step with it. `/auth/me` only reports
@@ -13,7 +44,47 @@ export function isOnboardingRequired(actor: ActorProfile): boolean {
 
 /** Where to send a member after Auth.js and the API session are both valid. */
 export function resolvePostAuthPath(actor: ActorProfile): string {
-  return isOnboardingRequired(actor) ? ONBOARDING_PATH : DASHBOARD_HOME_PATH;
+  if (isOnboardingRequired(actor)) {
+    return resolveOnboardingPath(actor);
+  }
+  return isAssociateMember(actor)
+    ? ASSOCIATES_DASHBOARD_HOME_PATH
+    : DASHBOARD_HOME_PATH;
+}
+
+export function getAssociateApprovalStep(actor: ActorProfile): AssociateApprovalStep | null {
+  if (!actor.operativeYear) return null;
+  const { associateOffices } = actor.responsibilities;
+  if (associateOffices.includes('GENERAL_SECRETARY')) return 'GENERAL_SECRETARY';
+  if (associateOffices.includes('VICE_GENERAL_SECRETARY')) return 'VICE_GENERAL_SECRETARY';
+  return null;
+}
+
+export function canReviewAssociateApplications(actor: ActorProfile): boolean {
+  return actor.onboardingCompleted && getAssociateApprovalStep(actor) !== null;
+}
+
+export function canViewAssociateDirectory(actor: ActorProfile): boolean {
+  if (!actor.onboardingCompleted || actor.operativeYear === null) return false;
+  const officerOffices: AssociateOffice[] = [
+    'CHAIRMAN',
+    'VICE_CHAIRMAN',
+    'GENERAL_SECRETARY',
+    'VICE_GENERAL_SECRETARY',
+    'TREASURER',
+    'VICE_TREASURER',
+  ];
+  return actor.responsibilities.associateOffices.some((office) =>
+    officerOffices.includes(office),
+  );
+}
+
+export function canAppointAssociateOfficers(actor: ActorProfile): boolean {
+  return (
+    actor.onboardingCompleted &&
+    isYearOpen(actor) &&
+    actor.responsibilities.associateOffices.includes('CHAIRMAN')
+  );
 }
 
 export function isResidencyRequired(actor: ActorProfile): boolean {
@@ -49,7 +120,10 @@ export function canRegisterAssisted(actor: ActorProfile): boolean {
 
 /** Mirrors `member.viewOwn` and `member.editOwnProfile`, plus the API's onboarding requirement. */
 export function canManageOwnProfile(actor: ActorProfile): boolean {
-  return actor.onboardingCompleted && actor.membershipStatus === 'ACTIVE';
+  return (
+    actor.onboardingCompleted &&
+    (actor.membershipStatus === 'ACTIVE' || actor.membershipStatus === 'ASSOCIATE')
+  );
 }
 
 /** Mirrors `talent.manageMembership`: Chairman or GS while the year is OPEN. */
@@ -291,7 +365,7 @@ export function canJoinEvents(actor: ActorProfile): boolean {
   return (
     actor.onboardingCompleted &&
     isYearOpen(actor) &&
-    actor.membershipStatus === 'ACTIVE'
+    (actor.membershipStatus === 'ACTIVE' || actor.membershipStatus === 'ASSOCIATE')
   );
 }
 

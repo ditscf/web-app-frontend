@@ -45,15 +45,28 @@ export const coursesByStudyClass: Record<StudyClass, readonly string[]> = {
 };
 
 /** Academic intake years (e.g. 2025/2026), not fellowship year or “Year 1 / Year 2”. */
-export const yearsOfStudy = [
-  '2020/2021',
-  '2021/2022',
-  '2022/2023',
-  '2023/2024',
-  '2024/2025',
-  '2025/2026',
-  '2026/2027',
-] as const;
+function buildIntakeYears(firstStartYear: number, lastStartYear: number): string[] {
+  const years: string[] = [];
+  for (let y = firstStartYear; y <= lastStartYear; y += 1) {
+    years.push(`${y}/${y + 1}`);
+  }
+  return years;
+}
+
+/** Current students (signup / assisted registration): from 2021/2022. */
+export const studentIntakeYears = buildIntakeYears(2021, 2026) as readonly string[];
+
+/** DIT alumni associate registration: from 2010/2011. */
+export const associateIntakeYears = buildIntakeYears(2010, 2026) as readonly string[];
+
+/** Profile edits: full associate range so any stored intake stays valid via `withSavedOption`. */
+export const yearsOfStudy = associateIntakeYears;
+
+export function intakeYearsForRegistration(
+  kind: 'member' | 'associate',
+): readonly string[] {
+  return kind === 'associate' ? associateIntakeYears : studentIntakeYears;
+}
 
 /** Stored as `yearOfStudy` in the API — intake academic year, not “Year 1 / Year 2”. */
 export const yearOfStudyJoinedLabel = 'Intake year';

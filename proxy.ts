@@ -13,5 +13,10 @@ export default auth((request) => {
 });
 
 export const config = {
-  matcher: ['/dashboard/:path*', '/onboarding', '/auth/signin'],
+  matcher: [
+    '/dashboard/:path*',
+    '/associates/:path*',
+    '/onboarding',
+    '/auth/signin',
+  ],
 };

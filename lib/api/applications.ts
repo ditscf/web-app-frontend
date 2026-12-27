@@ -21,7 +21,7 @@ export type AssistedRegistrationResult = z.infer<typeof assistedRegistrationResu
 const pendingApplicationSchema = z.object({
   applicationId: z.string(),
   submittedAt: z.string(),
-  submissionSource: z.enum(['SELF', 'GS_ASSISTED']),
+  submissionSource: z.enum(['SELF', 'GS_ASSISTED', 'ASSOCIATE_SELF']),
   applicant: z.object({
     email: z.string(),
     firstName: z.string(),
@@ -38,7 +38,7 @@ export const pendingApplicationsSchema = z.object({
   applications: z.array(pendingApplicationSchema),
 });
 
-const approvalResultSchema = z.object({
+export const approvalResultSchema = z.object({
   applicationId: z.string(),
   status: z.literal('APPROVED'),
   fellowshipId: z.string(),
@@ -56,6 +56,13 @@ export async function registerApplication(
   request: RegistrationRequest,
 ): Promise<SelfRegistrationResult> {
   const { data } = await apiClient.post('/v1/applications/new', toRegistrationBody(request));
+  return parseResponse(selfRegistrationResultSchema, data);
+}
+
+export async function registerAssociateApplication(
+  request: RegistrationRequest,
+): Promise<SelfRegistrationResult> {
+  const { data } = await apiClient.post('/v1/applications/associate', toRegistrationBody(request));
   return parseResponse(selfRegistrationResultSchema, data);
 }
 

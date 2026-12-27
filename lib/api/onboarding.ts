@@ -23,7 +23,7 @@ export type OnboardingResidency = z.infer<typeof residencyPayloadSchema>;
 
 const onboardingResultSchema = z.object({
   onboardingCompleted: z.literal(true),
-  residencyCaptured: z.literal(true),
+  residencyCaptured: z.boolean(),
   ministries: z.array(z.object({ id: z.string(), name: z.string() })),
   talents: z.array(
     z.object({ id: z.string(), name: z.string(), category: z.string().nullable() }),
@@ -43,5 +43,10 @@ export async function completeOnboarding(
   payload: CompleteOnboardingPayload,
 ): Promise<OnboardingResult> {
   const { data } = await apiClient.post('/v1/onboarding/complete', payload);
+  return parseResponse(onboardingResultSchema, data);
+}
+
+export async function completeAssociateOnboarding(): Promise<OnboardingResult> {
+  const { data } = await apiClient.post('/v1/onboarding/associate-complete');
   return parseResponse(onboardingResultSchema, data);
 }

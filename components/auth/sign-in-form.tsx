@@ -59,7 +59,11 @@ async function completeSignIn(email: string, code: string): Promise<SignInResult
   }
 }
 
-export function SignInForm() {
+export function SignInForm({
+  onSwitchToRegister,
+}: {
+  onSwitchToRegister?: () => void;
+}) {
   const greeting = useGreeting();
   const router = useRouter();
   const reduceMotion = useReducedMotion();
@@ -205,7 +209,7 @@ export function SignInForm() {
       {step === 'email' ? (
         <AuthCard
           className="border-0 p-0 shadow-none sm:p-0"
-          eyebrow="Member sign-in · Step 1 of 2"
+          eyebrow="Sign in · Step 1 of 2"
           title={greeting}
           description="Enter your registered email to request a 6-digit sign-in code."
         >
@@ -241,15 +245,25 @@ export function SignInForm() {
           </form>
           <p className="mt-6 border-t border-border pt-4 text-sm text-muted-foreground">
             New to DITSCF?{' '}
-            <Link href="/auth/signup" className="font-bold text-accent hover:underline">
-              Create an account
-            </Link>
+            {onSwitchToRegister ? (
+              <button
+                type="button"
+                onClick={onSwitchToRegister}
+                className="font-bold text-accent hover:underline"
+              >
+                Create an account
+              </button>
+            ) : (
+              <Link href="/auth/signin?mode=register" className="font-bold text-accent hover:underline">
+                Create an account
+              </Link>
+            )}
           </p>
         </AuthCard>
       ) : (
         <AuthCard
           className="border-0 p-0 shadow-none sm:p-0"
-          eyebrow="Member sign-in · Step 2 of 2"
+          eyebrow="Sign in · Step 2 of 2"
           title="Check your inbox"
           description={
             <>
