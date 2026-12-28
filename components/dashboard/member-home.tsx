@@ -46,7 +46,15 @@ function PanelStatus({ status, empty }: { status: 'loading' | 'error' | 'ready';
   );
 }
 
-export function MembershipSummary({ actor }: { actor: ActorProfile }) {
+export function MembershipSummary({
+  actor,
+  profileHref = '/dashboard/profile',
+}: {
+  actor: ActorProfile;
+  profileHref?: string;
+}) {
+  const isAssociate = actor.membershipStatus === 'ASSOCIATE';
+  const statusLabel = isAssociate ? 'Associate' : 'Active member';
   return (
     <section aria-label="Membership details" className="relative isolate flex min-h-52 flex-col justify-between gap-6 overflow-hidden rounded-[16px] bg-[#0c203b] p-6 text-white sm:p-7">
       <Image
@@ -62,14 +70,21 @@ export function MembershipSummary({ actor }: { actor: ActorProfile }) {
         <span aria-hidden className="grid size-14 shrink-0 place-items-center rounded-full bg-(--member-gold) text-xl font-bold text-[#0c203b]">{actor.firstName.charAt(0)}{actor.lastName.charAt(0)}</span>
         <div>
           <p className="text-lg font-bold">{actor.firstName} {actor.lastName}</p>
-          <p className="text-sm font-medium text-emerald-300">{actor.membershipStatus === 'ACTIVE' ? '• Active member' : 'Associate member'}</p>
+          <p className="text-sm font-medium text-emerald-300">• {statusLabel}</p>
         </div>
       </div>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div><p className="text-xs font-bold tracking-wide text-slate-300 uppercase">Fellowship ID</p>
           <p className="mt-1 text-4xl font-bold tracking-wide tabular-nums">{actor.fellowshipId}</p>
         </div>
-        {canManageOwnProfile(actor) && <Link className="inline-flex items-center gap-2 rounded-[8px] bg-(--member-gold) px-4 py-3 text-sm font-semibold text-[#0c203b] motion-safe:transition-shadow hover:shadow-md" href="/dashboard/profile">My profile <ArrowRight className="size-4" /></Link>}
+        {canManageOwnProfile(actor) && (
+          <Link
+            className="inline-flex items-center gap-2 rounded-[8px] bg-(--member-gold) px-4 py-3 text-sm font-semibold text-[#0c203b] motion-safe:transition-shadow hover:shadow-md"
+            href={profileHref}
+          >
+            My profile <ArrowRight className="size-4" />
+          </Link>
+        )}
       </div>
     </section>
   );
