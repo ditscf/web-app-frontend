@@ -1,10 +1,13 @@
 'use client';
 
 import { ArrowRight, CalendarDays, ChevronRight } from 'lucide-react';
-import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Card } from '@/components/ui/card';
+import {
+  MEMBERSHIP_HERO_OVERLAY_CLASS,
+  MEMBERSHIP_HERO_SECTION_CLASS,
+} from '@/components/dashboard/membership-hero-styles';
 import type { ActorProfile } from '@/lib/api/auth';
 import { listEvents, type EventSummary } from '@/lib/api/events';
 import { associateOfficeLabel } from '@/lib/auth/associate-office-labels';
@@ -63,29 +66,15 @@ export function toAssociateResponsibilityItems(actor: ActorProfile): Responsibil
   return actor.responsibilities.associateOffices.map((office) => ({
     key: `associate-${office}`,
     title: associateOfficeLabel(office),
-    detail: `Associate fellowship, ${actor.operativeYear!.label}`,
+    detail: `Fellowship Year, ${actor.operativeYear!.label}`,
   }));
 }
 
 export function AssociateMembershipSummary({ actor }: { actor: ActorProfile }) {
   const isOfficer = hasAssociateLeadership(actor);
   return (
-    <section
-      aria-label="Membership details"
-      className="relative isolate flex min-h-52 flex-col justify-between gap-6 overflow-hidden rounded-[16px] bg-[#0c203b] p-6 text-white sm:p-7"
-    >
-      <Image
-        src="/images/events/album-cover.webp"
-        alt=""
-        fill
-        sizes="(min-width: 1024px) 48vw, 100vw"
-        priority
-        className="-z-20 object-cover object-center opacity-30"
-      />
-      <div
-        aria-hidden
-        className="absolute inset-0 -z-10 bg-linear-to-r from-[#0c203b] via-[#0c203b]/90 to-[#0c203b]/60"
-      />
+    <section aria-label="Membership details" className={MEMBERSHIP_HERO_SECTION_CLASS}>
+      <div aria-hidden className={MEMBERSHIP_HERO_OVERLAY_CLASS} />
       <div className="flex items-center gap-4">
         <span
           aria-hidden

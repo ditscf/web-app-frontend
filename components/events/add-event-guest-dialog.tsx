@@ -104,7 +104,7 @@ export function AddEventGuestDialog({
       <AlertDialogContent>
         <AlertDialogTitle>Add guest</AlertDialogTitle>
         <AlertDialogDescription>
-          Visitors or alumni not in the system yet — they appear on the roster with no account.
+          Visitors or Guests not in the system yet — they appear on the roster with no account.
         </AlertDialogDescription>
         <form className="grid gap-4" onSubmit={handleSubmit}>
           <div className="grid gap-3 sm:grid-cols-2">

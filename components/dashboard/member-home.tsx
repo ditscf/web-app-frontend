@@ -1,7 +1,6 @@
 'use client';
 
 import { ArrowRight, CalendarDays, ChevronRight, UsersRound } from 'lucide-react';
-import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Card } from '@/components/ui/card';
@@ -9,6 +8,10 @@ import type { ActorProfile } from '@/lib/api/auth';
 import { listEvents, type EventSummary } from '@/lib/api/events';
 import { listOwnMinistries, type MyMinistries } from '@/lib/api/ministries';
 import { canManageOwnProfile } from '@/lib/auth/access';
+import {
+  MEMBERSHIP_HERO_OVERLAY_CLASS,
+  MEMBERSHIP_HERO_SECTION_CLASS,
+} from '@/components/dashboard/membership-hero-styles';
 import { EVENT_STATUS_LABELS } from '@/lib/auth/responsibility-labels';
 
 type Snapshot<T> = { status: 'loading' | 'error' } | { status: 'ready'; items: T[] };
@@ -56,16 +59,8 @@ export function MembershipSummary({
   const isAssociate = actor.membershipStatus === 'ASSOCIATE';
   const statusLabel = isAssociate ? 'Associate' : 'Active member';
   return (
-    <section aria-label="Membership details" className="relative isolate flex min-h-52 flex-col justify-between gap-6 overflow-hidden rounded-[16px] bg-[#0c203b] p-6 text-white sm:p-7">
-      <Image
-        src="/images/events/album-cover.webp"
-        alt=""
-        fill
-        sizes="(min-width: 1024px) 48vw, 100vw"
-        priority
-        className="-z-20 object-cover object-center opacity-30"
-      />
-      <div aria-hidden className="absolute inset-0 -z-10 bg-linear-to-r from-[#0c203b] via-[#0c203b]/90 to-[#0c203b]/60" />
+    <section aria-label="Membership details" className={MEMBERSHIP_HERO_SECTION_CLASS}>
+      <div aria-hidden className={MEMBERSHIP_HERO_OVERLAY_CLASS} />
       <div className="flex items-center gap-4">
         <span aria-hidden className="grid size-14 shrink-0 place-items-center rounded-full bg-(--member-gold) text-xl font-bold text-[#0c203b]">{actor.firstName.charAt(0)}{actor.lastName.charAt(0)}</span>
         <div>

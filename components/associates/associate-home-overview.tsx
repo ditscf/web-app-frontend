@@ -26,7 +26,7 @@ export function AssociateHomeOverview() {
         </h1>
         <p className="mt-1 text-muted-foreground">
           {isOfficer
-            ? 'Your associate fellowship at a glance.'
+            ? 'Your associate account at a glance.'
             : 'Mission and outreach with the student fellowship — everything else stays on the student dashboard.'}
         </p>
       </header>

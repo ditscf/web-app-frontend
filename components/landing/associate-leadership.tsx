@@ -1,13 +1,20 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import Image from 'next/image';
+import { useEffect, useMemo, useState } from 'react';
+import type { StaticImageData } from 'next/image';
 import { SectionHeader } from '@/components/landing/section-header';
 import { Card, CardDescription, CardTitle } from '@/components/ui/card';
 import {
   fetchPublicAssociateLeadership,
   type PublicAssociateLeadership,
 } from '@/lib/api/associates';
-import { associateOfficeLabel } from '@/lib/auth/associate-office-labels';
+import type { AssociateOffice } from '@/lib/auth/access';
+import {
+  ASSOCIATE_EXECUTIVE_OFFICES,
+  associateOfficeLabel,
+} from '@/lib/auth/associate-office-labels';
+import { cn } from '@/lib/utils';
 
 type LoadState =
   | { status: 'loading' }
@@ -15,39 +22,199 @@ type LoadState =
   | { status: 'empty' }
   | { status: 'error' };
 
+type ExecutiveRow = PublicAssociateLeadership['executives'][number];
+
+/** Optional per-office portraits (add paths when photos are ready). */
+export type AssociateLeaderImages = Partial<
+  Record<AssociateOffice | 'BOARD_MEMBER', StaticImageData | string>
+>;
+
+function leaderInitials(name: string): string {
+  const trimmed = name.trim();
+  if (!trimmed || trimmed === 'To be announced') return '—';
+  return trimmed
+    .split(/\s+/)
+    .map((part) => part[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+}
+
 function LeaderCard({
   name,
   role,
+  imageSrc,
+  featured = false,
+  isPlaceholder = false,
 }: {
   name: string;
   role: string;
+  imageSrc?: StaticImageData | string | null;
+  featured?: boolean;
+  isPlaceholder?: boolean;
 }) {
+  const photoHeight = featured ? 'h-52 md:h-56' : 'h-44';
+
   return (
-    <Card className="overflow-hidden border border-border text-center shadow-none ring-0">
-      <div className="flex h-36 items-center justify-center bg-[#104366] px-4 text-white">
-        <span className="text-2xl font-bold tracking-tight">
-          {name
-            .split(/\s+/)
-            .map((part) => part[0])
-            .join('')
-            .slice(0, 2)
-            .toUpperCase()}
-        </span>
+    <Card
+      className={cn(
+        'overflow-hidden border border-border text-center shadow-none ring-0',
+        isPlaceholder && 'border-dashed bg-muted/20',
+      )}
+    >
+      <div
+        className={cn(
+          'relative overflow-hidden bg-[#104366]',
+          photoHeight,
+          isPlaceholder && 'bg-muted',
+        )}
+      >
+        {imageSrc ? (
+          <Image
+            src={imageSrc}
+            alt=""
+            fill
+            sizes={featured ? '(min-width: 768px) 320px, 90vw' : '(min-width: 768px) 240px, 45vw'}
+            className="object-cover object-center"
+          />
+        ) : (
+          <span
+            className={cn(
+              'absolute inset-0 flex items-center justify-center font-bold tracking-tight',
+              featured ? 'text-3xl' : 'text-2xl',
+              isPlaceholder ? 'text-muted-foreground' : 'text-white',
+            )}
+          >
+            {leaderInitials(name)}
+          </span>
+        )}
       </div>
       <div className="p-5">
-        <p className="font-bold text-accent">{name}</p>
+        <p
+          className={cn(
+            'font-bold',
+            isPlaceholder ? 'text-muted-foreground' : 'text-accent',
+          )}
+        >
+          {name}
+        </p>
         <CardTitle className="mt-1 text-sm font-semibold tracking-normal normal-case">
           {role}
         </CardTitle>
-        <CardDescription className="mt-3 text-sm leading-6">
-          Serving DIT alumni and friends of the fellowship.
-        </CardDescription>
+        {!isPlaceholder ? (
+          <CardDescription className="mt-3 text-sm leading-6">
+            Serving DIT alumni and friends of the fellowship.
+          </CardDescription>
+        ) : (
+          <CardDescription className="mt-3 text-sm leading-6">
+            This office will be listed here once appointed.
+          </CardDescription>
+        )}
       </div>
     </Card>
   );
 }
 
-export function AssociateLeadership() {
+function buildExecutiveMap(executives: ExecutiveRow[]): Map<AssociateOffice, ExecutiveRow> {
+  const map = new Map<AssociateOffice, ExecutiveRow>();
+  for (const row of executives) {
+    if ((ASSOCIATE_EXECUTIVE_OFFICES as readonly string[]).includes(row.office)) {
+      map.set(row.office as AssociateOffice, row);
+    }
+  }
+  return map;
+}
+
+function ExecutiveSlot({
+  office,
+  byOffice,
+  images,
+  featured = false,
+}: {
+  office: AssociateOffice;
+  byOffice: Map<AssociateOffice, ExecutiveRow>;
+  images?: AssociateLeaderImages;
+  featured?: boolean;
+}) {
+  const row = byOffice.get(office);
+  const role = associateOfficeLabel(office);
+  if (row) {
+    return (
+      <LeaderCard
+        name={`${row.firstName} ${row.lastName}`}
+        role={role}
+        imageSrc={images?.[office] ?? null}
+        featured={featured}
+      />
+    );
+  }
+  return (
+    <LeaderCard
+      name="To be announced"
+      role={role}
+      imageSrc={null}
+      featured={featured}
+      isPlaceholder
+    />
+  );
+}
+
+function ExecutiveHierarchy({
+  data,
+  images,
+}: {
+  data: PublicAssociateLeadership;
+  images?: AssociateLeaderImages;
+}) {
+  const byOffice = useMemo(() => buildExecutiveMap(data.executives), [data.executives]);
+  const boardMembers = data.board.filter((row) => row.office === 'BOARD_MEMBER');
+
+  return (
+    <div className="mt-10 space-y-10">
+      <div className="mx-auto w-full max-w-sm">
+        <ExecutiveSlot office="CHAIRMAN" byOffice={byOffice} images={images} featured />
+      </div>
+
+      <div className="grid gap-5 sm:grid-cols-3">
+        <ExecutiveSlot office="VICE_CHAIRMAN" byOffice={byOffice} images={images} />
+        <ExecutiveSlot office="GENERAL_SECRETARY" byOffice={byOffice} images={images} />
+        <ExecutiveSlot office="VICE_GENERAL_SECRETARY" byOffice={byOffice} images={images} />
+      </div>
+
+      <div className="mx-auto grid w-full max-w-2xl gap-5 sm:grid-cols-2">
+        <ExecutiveSlot office="TREASURER" byOffice={byOffice} images={images} />
+        <ExecutiveSlot office="VICE_TREASURER" byOffice={byOffice} images={images} />
+      </div>
+
+      {boardMembers.length > 0 ? (
+        <div className="border-t border-border pt-10">
+          <h3 className="text-center text-lg font-semibold text-foreground">Associate board</h3>
+          <p className="mt-2 text-center text-sm text-muted-foreground">
+            Board members serving alongside associate executives.
+          </p>
+          <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {boardMembers.map((row) => (
+              <LeaderCard
+                key={`board-${row.fellowshipId}`}
+                name={`${row.firstName} ${row.lastName}`}
+                role={associateOfficeLabel('BOARD_MEMBER')}
+                imageSrc={images?.BOARD_MEMBER ?? null}
+              />
+            ))}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export function AssociateLeadership({
+  showWhenEmpty = false,
+  leaderImages,
+}: {
+  showWhenEmpty?: boolean;
+  leaderImages?: AssociateLeaderImages;
+}) {
   const [state, setState] = useState<LoadState>({ status: 'loading' });
 
   useEffect(() => {
@@ -67,8 +234,33 @@ export function AssociateLeadership() {
     };
   }, []);
 
-  if (state.status === 'empty' || state.status === 'error') {
-    return null;
+  if (state.status === 'error') {
+    return showWhenEmpty ? (
+      <section className="bg-muted/40 py-20 md:py-24">
+        <div className="mx-auto w-full max-w-6xl px-4 text-center text-muted-foreground">
+          <p>Associate leadership is temporarily unavailable. Please try again later.</p>
+        </div>
+      </section>
+    ) : null;
+  }
+
+  if (state.status === 'empty') {
+    return showWhenEmpty ? (
+      <section className="bg-muted/40 py-20 md:py-24">
+        <div className="mx-auto w-full max-w-6xl px-4">
+          <SectionHeader
+            center
+            eyebrow="Fellowship Year"
+            title="Associate leadership"
+            text="Officer appointments for the associate fellowship will appear here once published."
+          />
+          <ExecutiveHierarchy
+            data={{ fellowshipYear: null, executives: [], board: [] }}
+            images={leaderImages}
+          />
+        </div>
+      </section>
+    ) : null;
   }
 
   if (state.status === 'loading') {
@@ -77,7 +269,7 @@ export function AssociateLeadership() {
         <div className="mx-auto w-full max-w-6xl px-4">
           <SectionHeader
             center
-            eyebrow="Associate fellowship"
+            eyebrow="Fellowship Year"
             title="Alumni leadership"
           />
           <p className="mt-8 text-center text-muted-foreground">Loading leadership…</p>
@@ -87,36 +279,13 @@ export function AssociateLeadership() {
   }
 
   const { data } = state;
-  const boardAssociate = data.board.filter((row) => row.office === 'BOARD_MEMBER');
-  const fellowshipChair = data.board.find((row) => row.office === 'FELLOWSHIP_CHAIRMAN');
-  const cards = [
-    ...data.executives.map((row) => ({
-      key: `${row.office}-${row.fellowshipId}`,
-      name: `${row.firstName} ${row.lastName}`,
-      role: associateOfficeLabel(row.office),
-    })),
-    ...boardAssociate.map((row) => ({
-      key: `board-${row.fellowshipId}`,
-      name: `${row.firstName} ${row.lastName}`,
-      role: associateOfficeLabel('BOARD_MEMBER'),
-    })),
-    ...(fellowshipChair
-      ? [
-          {
-            key: `fc-${fellowshipChair.fellowshipId}`,
-            name: `${fellowshipChair.firstName} ${fellowshipChair.lastName}`,
-            role: associateOfficeLabel('FELLOWSHIP_CHAIRMAN'),
-          },
-        ]
-      : []),
-  ];
 
   return (
     <section id="associate-leadership" className="bg-muted/40 py-20 md:py-24">
       <div className="mx-auto w-full max-w-6xl px-4">
         <SectionHeader
           center
-          eyebrow="Associate fellowship"
+          eyebrow="Fellowship Year"
           title="Alumni who lead alongside the student fellowship"
           text={
             data.fellowshipYear
@@ -124,11 +293,7 @@ export function AssociateLeadership() {
               : undefined
           }
         />
-        <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {cards.map((card) => (
-            <LeaderCard key={card.key} name={card.name} role={card.role} />
-          ))}
-        </div>
+        <ExecutiveHierarchy data={data} images={leaderImages} />
       </div>
     </section>
   );

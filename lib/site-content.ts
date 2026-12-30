@@ -92,6 +92,12 @@ export const ditscfLogoImage = ditscfLogo;
 
 export const navItems = ['About', 'Ministries', 'Events', 'Platform'] as const;
 
+/** Public marketing page for alumni (not the signed-in `/associates/dashboard` zone). */
+export const associatesPublicNav = {
+  label: 'Associates',
+  href: '/associates',
+} as const;
+
 export const heroImages = [galleryPrayerImage, heroCommunityImage, mediaTeamImage];
 
 export const aboutImage = aboutImageSrc;

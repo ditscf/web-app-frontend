@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { BrandLockup } from '@/components/landing/brand-lockup';
 import { Button } from '@/components/ui/button';
-import { navItems } from '@/lib/site-content';
+import { associatesPublicNav, navItems } from '@/lib/site-content';
 import { cn } from '@/lib/utils';
 
 const SECTION_IDS = navItems.map((item) => item.toLowerCase());
@@ -63,9 +63,9 @@ export function Header() {
               const id = item.toLowerCase();
               const isActive = activeSection === id;
               return (
-                <a
+                <Link
                   key={item}
-                  href={`#${id}`}
+                  href={`/#${id}`}
                   aria-current={isActive ? 'true' : undefined}
                   className={cn(
                     'px-3 py-2 transition-colors',
@@ -75,9 +75,15 @@ export function Header() {
                   )}
                 >
                   {item}
-                </a>
+                </Link>
               );
             })}
+            <Link
+              href={associatesPublicNav.href}
+              className="px-3 py-2 text-sidebar-foreground/75 transition-colors hover:text-sidebar-foreground"
+            >
+              {associatesPublicNav.label}
+            </Link>
           </nav>
           <div className="flex items-center gap-2">
             <Button asChild size="sm" className="hidden sm:inline-flex">
@@ -101,9 +107,9 @@ export function Header() {
               const id = item.toLowerCase();
               const isActive = activeSection === id;
               return (
-                <a
+                <Link
                   key={item}
-                  href={`#${id}`}
+                  href={`/#${id}`}
                   aria-current={isActive ? 'true' : undefined}
                   className={cn(
                     'px-3 py-2.5',
@@ -112,9 +118,16 @@ export function Header() {
                   onClick={handleCloseMenu}
                 >
                   {item}
-                </a>
+                </Link>
               );
             })}
+            <Link
+              href={associatesPublicNav.href}
+              className="px-3 py-2.5 text-sidebar-foreground/80"
+              onClick={handleCloseMenu}
+            >
+              {associatesPublicNav.label}
+            </Link>
             <Button asChild className="mt-2 sm:hidden">
               <Link href="/auth/signin" onClick={handleCloseMenu}>
                 Join Fellowship

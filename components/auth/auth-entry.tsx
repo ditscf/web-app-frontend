@@ -48,7 +48,7 @@ export function AuthEntry() {
 
   return (
     <div className="signin-shell grid w-full max-w-4xl overflow-hidden rounded-[1.4rem] border border-white/15 bg-card shadow-[0_24px_80px_-24px_rgba(0,0,0,0.5)] md:grid-cols-[0.85fr_1.15fr]">
-      <aside className="relative isolate flex min-h-28 items-end overflow-hidden bg-[#102d46] p-5 text-white sm:p-7 md:min-h-[28rem] md:p-8">
+      <aside className="relative isolate flex min-h-28 items-end overflow-hidden bg-[#102d46] p-5 text-white sm:p-7 md:min-h-112 md:p-8">
         <Image
           src="/images/events/album-cover.webp"
           alt=""
@@ -69,7 +69,7 @@ export function AuthEntry() {
             One Family For Gospel
           </p>
           <p className="mt-3 max-w-xs text-sm text-white/85">
-            Students and DIT alumni associates use the same sign-in and registration.
+            Students and Associates use the same sign-in and registration.
           </p>
         </div>
       </aside>

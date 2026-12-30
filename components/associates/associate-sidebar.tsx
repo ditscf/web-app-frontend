@@ -12,13 +12,15 @@ import {
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { type ReactNode } from 'react';
+import { type CSSProperties, type ReactNode } from 'react';
 import { useCurrentActor } from '@/components/auth/current-actor-provider';
 import { DASHBOARD_CONTENT_CLASS } from '@/components/dashboard/dashboard-page';
 import { DashboardNavUser } from '@/components/dashboard/nav-user';
+import { StatusBadge } from '@/components/dashboard/status-badge';
 import {
   Sidebar as AppSidebar,
   SidebarContent,
+  SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
   SidebarGroupLabel,
@@ -40,6 +42,7 @@ import {
   canViewAssociateDirectory,
   canViewEvents,
 } from '@/lib/auth/access';
+import { YEAR_STATUS_LABELS } from '@/lib/auth/responsibility-labels';
 
 interface NavItem {
   href: string;
@@ -129,6 +132,7 @@ function AssociateShell({ children }: { children: ReactNode }) {
   const visibleItems = NAV_ITEMS.filter((item) => item.isVisible(actor));
   const pageLabel =
     NAV_ITEMS.find((item) => isActivePath(pathname, item.href))?.label ?? 'Associates';
+  const operativeYear = actor.operativeYear;
 
   return (
     <>
@@ -144,14 +148,35 @@ function AssociateShell({ children }: { children: ReactNode }) {
             </SidebarGroupContent>
           </SidebarGroup>
         </SidebarContent>
-        <DashboardNavUser />
+        <SidebarFooter>
+          <DashboardNavUser />
+        </SidebarFooter>
       </AppSidebar>
-      <SidebarInset>
-        <header className="flex h-14 items-center gap-2 border-b px-4">
-          <SidebarTrigger />
-          <p className="text-sm font-semibold text-foreground">{pageLabel}</p>
+      <SidebarInset className="bg-background">
+        <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b border-border bg-card px-4 sm:h-20 sm:px-6">
+          <SidebarTrigger className="-ml-1" />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-semibold text-foreground">{pageLabel}</p>
+            {operativeYear ? (
+              <p className="truncate text-xs text-muted-foreground">
+                Fellowship year {operativeYear.label}
+              </p>
+            ) : (
+              <p className="truncate text-xs text-muted-foreground">Associates area</p>
+            )}
+          </div>
+          {operativeYear ? (
+            <StatusBadge
+              className="hidden sm:inline-flex"
+              tone={operativeYear.status === 'OPEN' ? 'success' : 'warning'}
+            >
+              {YEAR_STATUS_LABELS[operativeYear.status]}
+            </StatusBadge>
+          ) : null}
         </header>
-        <div className={DASHBOARD_CONTENT_CLASS}>{children}</div>
+        <div className="flex flex-1 flex-col py-6 lg:py-8">
+          <div className={`${DASHBOARD_CONTENT_CLASS} px-4 sm:px-6 xl:px-10`}>{children}</div>
+        </div>
       </SidebarInset>
     </>
   );
@@ -160,7 +185,10 @@ function AssociateShell({ children }: { children: ReactNode }) {
 export function AssociateSidebar({ children }: { children: ReactNode }) {
   return (
     <TooltipProvider delayDuration={0}>
-      <SidebarProvider>
+      <SidebarProvider
+        className="dashboard-shell member-dashboard"
+        style={{ '--sidebar-width': 'clamp(13.5rem, 18.6vw, 16.75rem)' } as CSSProperties}
+      >
         <AssociateShell>{children}</AssociateShell>
       </SidebarProvider>
     </TooltipProvider>

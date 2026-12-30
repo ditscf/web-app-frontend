@@ -7,6 +7,7 @@ Technical design for the alumni **Associates** area. Business rules: workspace `
 | Path | Who |
 | --- | --- |
 | `/auth/signup/associate` | Public legacy associate registration |
+| `/associates` | Public alumni page (leadership, sign-in, registration) |
 | `/associates/onboarding` | Associate one-step onboarding (no residency for now) |
 | `/associates/dashboard/*` | Signed-in Associates only |
 | `/dashboard/*` | Active members only (Associates redirected) |
@@ -36,7 +37,7 @@ Mirrors backend `associate.*` and shared `event.join` (Associates limited to mis
 
 - **Sidebar:** `components/associates/associate-sidebar.tsx`
 - **Appoint officers:** `components/associates/associate-officers-overview.tsx` + `appoint-associate-officer-dialog.tsx` (Fellowship ID lookup via `GET /v1/associates/lookup/:id`)
-- **Public site:** `components/landing/associate-leadership.tsx` → `GET /v1/public/associate-leadership`
+- **Public site:** [`/associates`](/associates) — `components/landing/associates-public-page.tsx` + `associate-leadership.tsx` → `GET /v1/public/associate-leadership`
 
 ## Events
 

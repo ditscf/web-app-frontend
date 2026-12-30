@@ -88,7 +88,11 @@ export function canAppointAssociateOfficers(actor: ActorProfile): boolean {
 }
 
 export function isResidencyRequired(actor: ActorProfile): boolean {
-  return actor.onboardingCompleted && !actor.residencyCaptured;
+  return (
+    actor.onboardingCompleted &&
+    !isAssociateMember(actor) &&
+    !actor.residencyCaptured
+  );
 }
 
 /**
