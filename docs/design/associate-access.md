@@ -37,7 +37,11 @@ Mirrors backend `associate.*` and shared `event.join` (Associates limited to mis
 
 - **Sidebar:** `components/associates/associate-sidebar.tsx`
 - **Appoint officers:** `components/associates/associate-officers-overview.tsx` + `appoint-associate-officer-dialog.tsx` (Fellowship ID lookup via `GET /v1/associates/lookup/:id`)
-- **Public site:** [`/associates`](/associates) — `components/landing/associates-public-page.tsx` + `associate-leadership.tsx` → `GET /v1/public/associate-leadership`
+- **Public site:** [`/associates`](/associates) — static executive line-up in `lib/site-content.ts` (`associatePublicLeaders`); `associate-leadership.tsx` (no public API). Dashboard governance still uses `GET /v1/associates/leadership`.
+
+### Public portraits (`public/associates/`)
+
+Naming: `A` + office code (`AC`, `AVC`, `AGS`, `AVGS`, `AT`, `AVT`). Use `.webp` at ~4:5 (same as `public/images/leadership/`), import in `lib/site-content.ts` → `associatePublicLeaders`. Offices without a file show initials on `/associates`.
 
 ## Events
 

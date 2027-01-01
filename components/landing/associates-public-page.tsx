@@ -8,7 +8,6 @@ import { Header } from '@/components/landing/header';
 import { SectionHeader } from '@/components/landing/section-header';
 import { Button } from '@/components/ui/button';
 import { ASSOCIATE_SIGN_UP_PATH, SIGN_IN_PATH } from '@/constants/constant';
-import { associatePublicLeaderImages } from '@/lib/associate-public-leader-images';
 
 export function AssociatesPublicPage() {
   return (
@@ -39,7 +38,7 @@ export function AssociatesPublicPage() {
             </div>
           </div>
         </section>
-        <AssociateLeadership showWhenEmpty leaderImages={associatePublicLeaderImages} />
+        <AssociateLeadership />
         <Footer />
       </main>
     </MotionConfig>
