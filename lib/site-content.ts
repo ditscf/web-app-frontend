@@ -36,6 +36,11 @@ import aboutImageSrc from '@/public/images/landing/about.webp';
 import galleryConferencesImage from '@/public/images/gallery/conferences.webp';
 import galleryFellowshipImage from '@/public/images/gallery/fellowship.webp';
 import galleryLeadershipImage from '@/public/images/gallery/leadership.webp';
+import associateChairman from '@/public/associates/AC.webp';
+import associateViceChairman from '@/public/associates/AVC.webp';
+import associateGeneralSecretary from '@/public/associates/AGS.webp';
+import associateViceTreasurer from '@/public/associates/AVT.webp';
+import type { AssociateOffice } from '@/lib/auth/access';
 
 export type Stat = {
   label: string;
@@ -70,6 +75,15 @@ export type Leader = {
   name: string;
   text: string;
   image: StaticImageData;
+};
+
+/** Public `/associates` executive line-up (static; dashboard governance still uses the API). */
+export type AssociatePublicLeader = {
+  office: AssociateOffice;
+  name: string;
+  role: string;
+  text: string;
+  image?: StaticImageData;
 };
 
 export type GalleryItem = {
@@ -276,6 +290,49 @@ export const leaders: Leader[] = [
     name: 'Naomi Mollel',
     text: 'Finance stewardship and accountability',
     image: treasurer,
+  },
+];
+
+export const associatePublicLeaders: AssociatePublicLeader[] = [
+  {
+    office: 'CHAIRMAN',
+    name: 'Gilbert Kajuni',
+    role: 'Associate Chairman',
+    text: 'Spiritual direction, unity, and vision for the associate fellowship.',
+    image: associateChairman,
+  },
+  {
+    office: 'VICE_CHAIRMAN',
+    name: 'Winstone Balozi',
+    role: 'Associate Vice Chairman',
+    text: 'Operations, coordination, and support to the chairman.',
+    image: associateViceChairman,
+  },
+  {
+    office: 'GENERAL_SECRETARY',
+    name: 'Elizabeth Ambele',
+    role: 'Associate General Secretary',
+    text: 'Records, communication, and governance for alumni.',
+    image: associateGeneralSecretary,
+  },
+  {
+    office: 'VICE_GENERAL_SECRETARY',
+    name: 'Shamil Karama',
+    role: 'Associate Vice General Secretary',
+    text: 'Follow-up, documentation, and secretariat support.',
+  },
+  {
+    office: 'TREASURER',
+    name: 'Dorcas Salvatory',
+    role: 'Associate Treasurer',
+    text: 'Finance stewardship and accountability for associate giving.',
+  },
+  {
+    office: 'VICE_TREASURER',
+    name: 'Abela Pangani',
+    role: 'Associate Vice Treasurer',
+    text: 'Treasury support, reporting, and financial records.',
+    image: associateViceTreasurer,
   },
 ];
 

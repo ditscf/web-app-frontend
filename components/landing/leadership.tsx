@@ -17,7 +17,7 @@ export function Leadership() {
       <div className='mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-5'>
         {leaders.map((leader) => (
           <Card key={leader.role} className="overflow-hidden border border-border text-center shadow-none ring-0">
-            <div className="relative aspect-[4/5] w-full overflow-hidden bg-muted">
+            <div className="relative aspect-4/5 w-full overflow-hidden bg-muted">
               <Image
                 src={leader.image}
                 alt=""
