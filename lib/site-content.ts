@@ -298,7 +298,7 @@ export const associatePublicLeaders: AssociatePublicLeader[] = [
     office: 'CHAIRMAN',
     name: 'Gilbert Kajuni',
     role: 'Associate Chairman',
-    text: 'Spiritual direction, unity, and vision for the associate fellowship.',
+    text: 'Team coordination, unity, and vision for the associate fellowship.',
     image: associateChairman,
   },
   {
