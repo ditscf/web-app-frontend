@@ -23,13 +23,17 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from '@/components/ui/chart';
-import type { OfferingSeriesPoint } from '@/lib/api/offerings';
+import { offeringDayTotal, type OfferingSeriesPoint } from '@/lib/api/offerings';
 import { cn } from '@/lib/utils';
 
 const chartConfig = {
   amountTzs: {
-    label: 'Daily total',
+    label: 'General',
     color: 'oklch(0.68 0.14 75)',
+  },
+  secretAmountTzs: {
+    label: 'Secret',
+    color: 'oklch(0.52 0.09 250)',
   },
 } satisfies ChartConfig;
 
@@ -37,6 +41,8 @@ type ChartRow = {
   offeredOn: string;
   dateLabel: string;
   amountTzs: number;
+  secretAmountTzs: number;
+  totalTzs: number;
 };
 
 function formatOfferedOnLong(isoDate: string): string {
@@ -77,6 +83,8 @@ function buildChartRows(points: OfferingSeriesPoint[]): ChartRow[] {
     offeredOn: point.offeredOn,
     dateLabel: formatOfferedOnShort(point.offeredOn),
     amountTzs: point.amountTzs,
+    secretAmountTzs: point.secretAmountTzs,
+    totalTzs: offeringDayTotal(point),
   }));
 }
 
@@ -105,12 +113,13 @@ export function OfferingsDailyChart({
 
   const data = useMemo(() => buildChartRows(filteredPoints), [filteredPoints]);
   const maxAmount = useMemo(
-    () => data.reduce((max, row) => Math.max(max, row.amountTzs), 0),
+    () => data.reduce((max, row) => Math.max(max, row.totalTzs), 0),
     [data],
   );
   const yTop = yAxisTop(maxAmount);
   const dayCount = data.length;
-  const gradientId = useId().replace(/:/g, '');
+  const generalGradientId = useId().replace(/:/g, '');
+  const secretGradientId = useId().replace(/:/g, '');
 
   return (
     <Card className={cn(dashboardCardClassName, 'overflow-hidden')}>
@@ -121,8 +130,8 @@ export function OfferingsDailyChart({
               Daily amounts
             </CardTitle>
             <p className="text-sm text-muted-foreground">
-              Daily totals in TZS over time (oldest to newest)—the line shows how
-              offerings move up or down across the fellowship year.
+              General and secret offering totals in TZS (stacked by day). The day
+              height is the combined total.
             </p>
           </div>
           <div className="flex flex-col items-stretch gap-3 sm:items-end">
@@ -135,7 +144,7 @@ export function OfferingsDailyChart({
                 onValueChange={(value) => setRange(value as OfferingChartRange)}
               >
                 <SelectTrigger
-                  className="w-full min-w-[9.5rem] sm:w-[10.5rem]"
+                  className="w-full min-w-38 sm:w-42"
                   aria-label="Chart time frame"
                 >
                   <SelectValue />
@@ -165,9 +174,7 @@ export function OfferingsDailyChart({
         {isLoading ? (
           <p className="text-sm text-muted-foreground">Loading chart…</p>
         ) : points.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            {emptyLabel}
-          </p>
+          <p className="text-sm text-muted-foreground">{emptyLabel}</p>
         ) : dayCount === 0 ? (
           <p className="text-sm text-muted-foreground">
             No offerings in the selected time frame. Try a longer period or add a
@@ -180,7 +187,7 @@ export function OfferingsDailyChart({
           >
             <ComposedChart data={data} margin={{ top: 8, right: 12, left: 4, bottom: 0 }}>
               <defs>
-                <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
+                <linearGradient id={generalGradientId} x1="0" y1="0" x2="0" y2="1">
                   <stop
                     offset="0%"
                     stopColor="var(--color-amountTzs)"
@@ -189,6 +196,18 @@ export function OfferingsDailyChart({
                   <stop
                     offset="100%"
                     stopColor="var(--color-amountTzs)"
+                    stopOpacity={0.04}
+                  />
+                </linearGradient>
+                <linearGradient id={secretGradientId} x1="0" y1="0" x2="0" y2="1">
+                  <stop
+                    offset="0%"
+                    stopColor="var(--color-secretAmountTzs)"
+                    stopOpacity={0.35}
+                  />
+                  <stop
+                    offset="100%"
+                    stopColor="var(--color-secretAmountTzs)"
                     stopOpacity={0.04}
                   />
                 </linearGradient>
@@ -219,7 +238,15 @@ export function OfferingsDailyChart({
                       const row = payload?.[0]?.payload as ChartRow | undefined;
                       return row ? formatOfferedOnLong(row.offeredOn) : '';
                     }}
-                    formatter={(value) => formatTzs(Number(value))}
+                    formatter={(value, name) => {
+                      const label =
+                        name === 'amountTzs'
+                          ? 'General'
+                          : name === 'secretAmountTzs'
+                            ? 'Secret'
+                            : String(name);
+                      return [`${label}: ${formatTzs(Number(value))}`, ''];
+                    }}
                   />
                 }
               />
@@ -227,21 +254,20 @@ export function OfferingsDailyChart({
                 type="monotone"
                 dataKey="amountTzs"
                 name="amountTzs"
+                stackId="daily"
                 stroke="var(--color-amountTzs)"
-                strokeWidth={2.5}
-                fill={`url(#${gradientId})`}
-                dot={{
-                  r: 4,
-                  fill: 'var(--color-amountTzs)',
-                  stroke: 'var(--card)',
-                  strokeWidth: 2,
-                }}
-                activeDot={{
-                  r: 6,
-                  fill: 'var(--color-amountTzs)',
-                  stroke: 'var(--card)',
-                  strokeWidth: 2,
-                }}
+                strokeWidth={2}
+                fill={`url(#${generalGradientId})`}
+                isAnimationActive={false}
+              />
+              <Area
+                type="monotone"
+                dataKey="secretAmountTzs"
+                name="secretAmountTzs"
+                stackId="daily"
+                stroke="var(--color-secretAmountTzs)"
+                strokeWidth={2}
+                fill={`url(#${secretGradientId})`}
                 isAnimationActive={false}
               />
             </ComposedChart>

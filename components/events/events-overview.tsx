@@ -15,7 +15,7 @@ import { CreateEventDialog } from '@/components/events/create-event-dialog';
 import { Button } from '@/components/ui/button';
 import { getUserFacingMessage, toApiError } from '@/lib/api/errors';
 import { listEvents, type EventsList } from '@/lib/api/events';
-import { canCreateEvents, canViewEvents } from '@/lib/auth/access';
+import { canCreateEvents, canViewEvents, isAssociateMember } from '@/lib/auth/access';
 import { YEAR_STATUS_LABELS } from '@/lib/auth/responsibility-labels';
 
 type LoadState =
@@ -24,8 +24,9 @@ type LoadState =
   | { status: 'error'; message: string }
   | { status: 'forbidden'; message: string };
 
-export function EventsOverview() {
+export function EventsOverview({ eventsBasePath = '/dashboard/events' }: { eventsBasePath?: string }) {
   const actor = useCurrentActor();
+  const isAssociate = isAssociateMember(actor);
   const isAllowed = canViewEvents(actor);
   const canCreate = canCreateEvents(actor);
   const [state, setState] = useState<LoadState>({ status: 'loading' });
@@ -83,18 +84,22 @@ export function EventsOverview() {
                 {YEAR_STATUS_LABELS[operativeYear.status]}
               </StatusBadge>
             ) : null}
-            <Link
-              href="/dashboard/events/mine"
-              className="text-sm font-semibold text-accent hover:underline"
-            >
-              My events
-            </Link>
-            <Link
-              href="/dashboard/history"
-              className="text-sm font-semibold text-accent hover:underline"
-            >
-              Past years
-            </Link>
+            {!isAssociate ? (
+              <Link
+                href="/dashboard/events/mine"
+                className="text-sm font-semibold text-accent hover:underline"
+              >
+                My events
+              </Link>
+            ) : null}
+            {!isAssociate ? (
+              <Link
+                href="/dashboard/history"
+                className="text-sm font-semibold text-accent hover:underline"
+              >
+                Past years
+              </Link>
+            ) : null}
             {canCreate ? (
               <Button type="button" onClick={() => setIsCreateOpen(true)}>
                 <Plus />
@@ -128,7 +133,7 @@ export function EventsOverview() {
         <ul aria-label="Fellowship events" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {orderedEvents.map((event, index) => (
             <li key={event.id} className="min-w-0">
-              <EventPhotoCard event={event} index={index} />
+              <EventPhotoCard event={event} index={index} eventsBasePath={eventsBasePath} />
             </li>
           ))}
         </ul>

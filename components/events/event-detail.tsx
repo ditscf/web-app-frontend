@@ -93,9 +93,10 @@ const DEFAULT_PARTICIPANTS_PAGE_SIZE = 20;
 
 interface EventDetailProps {
   eventId: string;
+  eventsBasePath?: string;
 }
 
-export function EventDetail({ eventId }: EventDetailProps) {
+export function EventDetail({ eventId, eventsBasePath = '/dashboard/events' }: EventDetailProps) {
   const actor = useCurrentActor();
   const refreshActor = useRefreshCurrentActor();
   const [summary, setSummary] = useState<EventSummary | null>(null);
@@ -505,7 +506,7 @@ export function EventDetail({ eventId }: EventDetailProps) {
   return (
     <DashboardPage>
       <header className="space-y-4">
-        <Link href="/dashboard/events" className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground hover:underline">
+        <Link href={eventsBasePath} className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground hover:underline">
           <ArrowLeft className="size-4" aria-hidden /> All events
         </Link>
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-[#104366] p-5 text-white sm:p-7">

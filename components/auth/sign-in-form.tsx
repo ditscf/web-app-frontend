@@ -14,10 +14,9 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp';
 import { Label } from '@/components/ui/label';
-import { DASHBOARD_HOME_PATH, ONBOARDING_PATH } from '@/constants/constant';
 import { getCurrentActor, requestLoginCode, verifyLoginCode, type ActorProfile } from '@/lib/api/auth';
 import { getUserFacingMessage, isApiError, toApiError } from '@/lib/api/errors';
-import { isOnboardingRequired } from '@/lib/auth/access';
+import { resolvePostAuthPath } from '@/lib/auth/access';
 import { toSessionUser } from '@/lib/auth/session-user';
 import { cn } from '@/lib/utils';
 import { LOGIN_CODE_LENGTH, loginCodeSchema, loginEmailSchema } from '@/lib/validation';
@@ -29,6 +28,8 @@ const submitClass = 'w-full rounded-[0.7rem] bg-[#104366] text-white normal-case
 const SESSION_NOT_KEPT_MESSAGE =
   "Your browser didn't keep the sign-in session. Allow cookies for this site and try again.";
 const FRONTEND_SESSION_ERROR_MESSAGE = "We couldn't finish signing you in. Please try again.";
+/** Matches backend default MIN_LOGIN_CODE_INTERVAL_SECONDS. */
+const LOGIN_CODE_RESEND_COOLDOWN_SECONDS = 60;
 
 type SignInStep = 'email' | 'code';
 
@@ -60,7 +61,11 @@ async function completeSignIn(email: string, code: string): Promise<SignInResult
   }
 }
 
-export function SignInForm() {
+export function SignInForm({
+  onSwitchToRegister,
+}: {
+  onSwitchToRegister?: () => void;
+}) {
   const greeting = useGreeting();
   const router = useRouter();
   const reduceMotion = useReducedMotion();
@@ -70,12 +75,73 @@ export function SignInForm() {
   const [code, setCode] = useState('');
   const [codeError, setCodeError] = useState<string | null>(null);
   const [isRequestingCode, setIsRequestingCode] = useState(false);
+  const [resendCooldownSeconds, setResendCooldownSeconds] = useState(0);
   const [isSigningIn, setIsSigningIn] = useState(false);
+  const [isCheckingSession, setIsCheckingSession] = useState(true);
   const canVerify = loginCodeSchema.safeParse(code).success && !isSigningIn;
+  const isCodeRequestBlocked = isRequestingCode || resendCooldownSeconds > 0;
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function resumeExistingSession(): Promise<void> {
+      try {
+        const actor = await getCurrentActor();
+        if (cancelled) return;
+        const result = await signIn('credentials', {
+          ...toSessionUser(actor),
+          redirect: false,
+        });
+        if (cancelled) return;
+        if (result?.ok && !result.error) {
+          router.replace(resolvePostAuthPath(actor));
+          return;
+        }
+      } catch {
+        // No API session, or network error — show the sign-in form.
+      }
+      if (!cancelled) setIsCheckingSession(false);
+    }
+
+    void resumeExistingSession();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [router]);
 
   useEffect(() => {
     if (step === 'code') document.getElementById(CODE_INPUT_ID)?.focus();
   }, [step]);
+
+  useEffect(() => {
+    if (resendCooldownSeconds <= 0) return;
+    const timer = window.setTimeout(() => {
+      setResendCooldownSeconds((seconds) => Math.max(0, seconds - 1));
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [resendCooldownSeconds]);
+
+  function beginResendCooldown() {
+    setResendCooldownSeconds(LOGIN_CODE_RESEND_COOLDOWN_SECONDS);
+  }
+
+  function notifyLoginCodeRequestError(error: unknown, context: 'initial' | 'resend') {
+    const apiError = toApiError(error);
+    if (apiError.kind === 'validation') {
+      setEmailError(getUserFacingMessage(error));
+      return;
+    }
+    if (apiError.kind === 'rate_limited') {
+      toast.error('Too many sign-in attempts', {
+        description: getUserFacingMessage(error),
+      });
+      return;
+    }
+    toast.error(context === 'resend' ? "We couldn't send a new code" : "We couldn't send your code", {
+      description: getUserFacingMessage(error),
+    });
+  }
 
   function handleEmailChange(event: ChangeEvent<HTMLInputElement>) {
     setEmail(event.target.value);
@@ -89,7 +155,7 @@ export function SignInForm() {
 
   async function handleEmailSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (isRequestingCode) return;
+    if (isCodeRequestBlocked) return;
 
     const parsedEmail = loginEmailSchema.safeParse(email);
     if (!parsedEmail.success) {
@@ -103,13 +169,10 @@ export function SignInForm() {
       setEmail(parsedEmail.data);
       setCode('');
       setCodeError(null);
+      beginResendCooldown();
       setStep('code');
     } catch (error) {
-      if (toApiError(error).kind === 'validation') {
-        setEmailError(getUserFacingMessage(error));
-      } else {
-        toast.error("We couldn't send your code", { description: getUserFacingMessage(error) });
-      }
+      notifyLoginCodeRequestError(error, 'initial');
     } finally {
       setIsRequestingCode(false);
     }
@@ -129,22 +192,23 @@ export function SignInForm() {
     }
 
     toast.success('Signed in successfully');
-    router.replace(isOnboardingRequired(result.actor) ? ONBOARDING_PATH : DASHBOARD_HOME_PATH);
+    router.replace(resolvePostAuthPath(result.actor));
   }
 
   async function handleResendCode() {
-    if (isRequestingCode) return;
+    if (isCodeRequestBlocked) return;
 
     setIsRequestingCode(true);
     setCode('');
     setCodeError(null);
     try {
       await requestLoginCode(email);
+      beginResendCooldown();
       toast.info('A new code is on its way', {
         description: `Check ${email} for a fresh ${LOGIN_CODE_LENGTH}-digit code.`,
       });
     } catch (error) {
-      toast.error("We couldn't send a new code", { description: getUserFacingMessage(error) });
+      notifyLoginCodeRequestError(error, 'resend');
     } finally {
       setIsRequestingCode(false);
       document.getElementById(CODE_INPUT_ID)?.focus();
@@ -155,6 +219,14 @@ export function SignInForm() {
     setCode('');
     setCodeError(null);
     setStep('email');
+  }
+
+  if (isCheckingSession) {
+    return (
+      <p className="text-center text-sm text-muted-foreground" aria-live="polite">
+        Checking your session…
+      </p>
+    );
   }
 
   return (
@@ -168,7 +240,7 @@ export function SignInForm() {
       {step === 'email' ? (
         <AuthCard
           className="border-0 p-0 shadow-none sm:p-0"
-          eyebrow="Member sign-in · Step 1 of 2"
+          eyebrow="Sign in · Step 1 of 2"
           title={greeting}
           description="Enter your registered email to request a 6-digit sign-in code."
         >
@@ -198,21 +270,36 @@ export function SignInForm() {
                 </p>
               ) : null}
             </div>
-            <Button type="submit" size="lg" className={submitClass} disabled={isRequestingCode}>
-              {isRequestingCode ? 'Sending code…' : 'Send sign-in code'} <ArrowRight size={18} aria-hidden />
+            <Button type="submit" size="lg" className={submitClass} disabled={isCodeRequestBlocked}>
+              {isRequestingCode
+                ? 'Sending code…'
+                : resendCooldownSeconds > 0
+                  ? `Wait ${resendCooldownSeconds}s to request again`
+                  : 'Send sign-in code'}{' '}
+              <ArrowRight size={18} aria-hidden />
             </Button>
           </form>
           <p className="mt-6 border-t border-border pt-4 text-sm text-muted-foreground">
             New to DITSCF?{' '}
-            <Link href="/auth/signup" className="font-bold text-accent hover:underline">
-              Create an account
-            </Link>
+            {onSwitchToRegister ? (
+              <button
+                type="button"
+                onClick={onSwitchToRegister}
+                className="font-bold text-accent hover:underline"
+              >
+                Create an account
+              </button>
+            ) : (
+              <Link href="/auth/signin?mode=register" className="font-bold text-accent hover:underline">
+                Create an account
+              </Link>
+            )}
           </p>
         </AuthCard>
       ) : (
         <AuthCard
           className="border-0 p-0 shadow-none sm:p-0"
-          eyebrow="Member sign-in · Step 2 of 2"
+          eyebrow="Sign in · Step 2 of 2"
           title="Check your inbox"
           description={
             <>
@@ -266,10 +353,14 @@ export function SignInForm() {
               <button
                 type="button"
                 onClick={handleResendCode}
-                disabled={isRequestingCode || isSigningIn}
+                disabled={isCodeRequestBlocked || isSigningIn}
                 className="font-bold text-accent hover:underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
               >
-                Resend code
+                {isRequestingCode
+                  ? 'Sending…'
+                  : resendCooldownSeconds > 0
+                    ? `Resend in ${resendCooldownSeconds}s`
+                    : 'Resend code'}
               </button>
             </p>
           </div>

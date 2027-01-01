@@ -168,6 +168,7 @@ const operatorOfferingsListSchema = z.object({
       id: z.string(),
       offeredOn: z.string(),
       amountTzs: z.number().int(),
+      secretAmountTzs: z.number().int(),
       updatedAt: z.string(),
     }),
   ),
@@ -188,6 +189,7 @@ const operatorOfferingsSeriesSchema = z.object({
     z.object({
       offeredOn: z.string(),
       amountTzs: z.number().int(),
+      secretAmountTzs: z.number().int(),
     }),
   ),
 });
@@ -256,6 +258,8 @@ export async function getOperatorOfferingsSeries(
 const operatorMinistrySchema = z.object({
   id: z.string(),
   name: z.string(),
+  coverStorageKey: z.string().uuid().nullable(),
+  coverMimeType: z.string().nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
   activeMemberCount: z.number().int(),
@@ -275,9 +279,30 @@ const operatorFellowshipEventSchema = z.object({
   id: z.string(),
   name: z.string(),
   venue: z.string().nullable(),
+  coverStorageKey: z.string().uuid().nullable(),
+  coverMimeType: z.string().nullable(),
   status: z.enum(['ACTIVE', 'CLOSED', 'ARCHIVED']),
   createdAt: z.string(),
   updatedAt: z.string(),
+});
+
+/** Cover routes return ministry row without catalog list aggregates. */
+const operatorMinistryCoverSchema = z.object({
+  ministry: operatorMinistrySchema.omit({
+    activeMemberCount: true,
+    currentLeaderCount: true,
+  }),
+});
+
+const operatorEventCoverSchema = z.object({
+  event: z.object({
+    id: z.string(),
+    name: z.string(),
+    venue: z.string().nullable(),
+    status: z.enum(['ACTIVE', 'CLOSED', 'ARCHIVED']),
+    coverStorageKey: z.string().uuid().nullable(),
+    coverMimeType: z.string().nullable(),
+  }),
 });
 
 export type OperatorMinistry = z.infer<typeof operatorMinistrySchema>;
@@ -318,6 +343,42 @@ export async function deleteOperatorMinistry(ministryId: string): Promise<void> 
   await apiClient.delete(
     `/v1/operator/ministries/${encodeURIComponent(ministryId)}`,
   );
+}
+
+export type OperatorMinistryCover = z.infer<
+  typeof operatorMinistryCoverSchema
+>['ministry'];
+
+export async function uploadOperatorMinistryCover(
+  ministryId: string,
+  file: File,
+): Promise<OperatorMinistryCover> {
+  const form = new FormData();
+  form.append('file', file);
+  const { data } = await apiClient.post(
+    `/v1/operator/ministries/${encodeURIComponent(ministryId)}/cover`,
+    form,
+  );
+  return parseResponse(operatorMinistryCoverSchema, data).ministry;
+}
+
+export async function deleteOperatorMinistryCover(
+  ministryId: string,
+): Promise<OperatorMinistryCover> {
+  const { data } = await apiClient.delete(
+    `/v1/operator/ministries/${encodeURIComponent(ministryId)}/cover`,
+  );
+  return parseResponse(operatorMinistryCoverSchema, data).ministry;
+}
+
+export async function uploadOperatorEventCover(eventId: string, file: File): Promise<void> {
+  const form = new FormData();
+  form.append('file', file);
+  await apiClient.post(`/v1/operator/events/${encodeURIComponent(eventId)}/cover`, form);
+}
+
+export async function deleteOperatorEventCover(eventId: string): Promise<void> {
+  await apiClient.delete(`/v1/operator/events/${encodeURIComponent(eventId)}/cover`);
 }
 
 export async function listOperatorTalents(): Promise<OperatorTalent[]> {

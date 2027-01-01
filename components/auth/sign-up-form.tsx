@@ -27,7 +27,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { registerApplication } from '@/lib/api/applications';
+import { registerApplication, registerAssociateApplication } from '@/lib/api/applications';
 import { getUserFacingMessage, toApiError } from '@/lib/api/errors';
 import {
   getCoursesForStudyClass,
@@ -36,7 +36,7 @@ import {
   yearOfStudyJoinedHint,
   yearOfStudyJoinedLabel,
   yearOfStudyJoinedPlaceholder,
-  yearsOfStudy,
+  intakeYearsForRegistration,
 } from '@/lib/onboarding-options';
 import { cn } from '@/lib/utils';
 import { isValidEmail, isValidPhone } from '@/lib/validation';
@@ -202,7 +202,17 @@ function getErrorProps(field: SignUpField, error: string | undefined) {
   };
 }
 
-export function SignUpForm() {
+export function SignUpForm({
+  registrationKind,
+  onRegistrationKindChange,
+  onSwitchToSignIn,
+}: {
+  registrationKind: 'member' | 'associate';
+  onRegistrationKindChange: (kind: 'member' | 'associate') => void;
+  onSwitchToSignIn?: () => void;
+}) {
+  const isAssociateRegistration = registrationKind === 'associate';
+  const intakeYears = intakeYearsForRegistration(registrationKind);
   const [stepIndex, setStepIndex] = useState(0);
   const [data, setData] = useState<SignUpData>(INITIAL_DATA);
   const [errors, setErrors] = useState<SignUpErrors>({});
@@ -262,7 +272,11 @@ export function SignUpForm() {
     setSubmissionError(null);
     setIsSubmitting(true);
     try {
-      await registerApplication(data);
+      if (isAssociateRegistration) {
+        await registerAssociateApplication(data);
+      } else {
+        await registerApplication(data);
+      }
     } catch (error) {
       const apiError = toApiError(error);
       const description =
@@ -312,7 +326,9 @@ export function SignUpForm() {
   return (
     <div className='mx-auto grid w-full max-w-2xl overflow-hidden rounded-xl border border-border bg-card shadow-overlay'>
       <aside className='border-b border-border bg-muted/40 px-5 py-5 text-foreground sm:px-8'>
-        <p className='mb-4 text-xs font-semibold tracking-widest text-[#104366] uppercase'>Join the fellowship</p>
+        <p className='mb-4 text-xs font-semibold tracking-widest text-[#104366] uppercase'>
+          {isAssociateRegistration ? 'Associate registration' : 'Student registration'}
+        </p>
         <StepProgress currentIndex={stepIndex} isSubmitted={isSubmitted} />
       </aside>
       <div className='min-w-0 bg-card text-foreground'>
@@ -323,9 +339,24 @@ export function SignUpForm() {
             description="Your application is under review. We'll email you once it's accepted."
             className='border-0 bg-transparent shadow-none sm:px-10 sm:py-9'
           >
-            <Link href='/' className='inline-flex items-center gap-2 text-sm font-semibold text-accent hover:underline'>
-              <ArrowLeft size={16} /> Back to home
-            </Link>
+            <motion.div className="flex flex-wrap gap-4">
+              {onSwitchToSignIn ? (
+                <button
+                  type="button"
+                  onClick={onSwitchToSignIn}
+                  className="inline-flex items-center gap-2 text-sm font-semibold text-accent hover:underline"
+                >
+                  <ArrowLeft size={16} /> Sign in when approved
+                </button>
+              ) : (
+                <Link
+                  href="/auth/signin"
+                  className="inline-flex items-center gap-2 text-sm font-semibold text-accent hover:underline"
+                >
+                  <ArrowLeft size={16} /> Sign in when approved
+                </Link>
+              )}
+            </motion.div>
           </AuthCard>
         ) : (
           <motion.div
@@ -335,13 +366,30 @@ export function SignUpForm() {
             transition={{ duration: 0.2 }}
           >
             <AuthCard
-              title={step.title}
-              description={step.description}
+              title={step.id === 'education' && isAssociateRegistration ? 'Your DIT studies' : step.title}
+              description={
+                step.id === 'education' && isAssociateRegistration
+                  ? 'Choose your class, course, and intake year (from 2010/2011 onward).'
+                  : step.id === 'education'
+                    ? 'Choose your class, course, and intake year (from 2021/2022 onward).'
+                    : step.description
+              }
               className='border-0 bg-transparent shadow-none sm:px-10 sm:py-9'
             >
               <form noValidate onSubmit={handleSubmit} className='space-y-5'>
                 {step.id === 'basic' ? (
                   <>
+                    <RegistrationKindField
+                      value={registrationKind}
+                      onChange={(kind) => {
+                        onRegistrationKindChange(kind);
+                        const allowed = intakeYearsForRegistration(kind);
+                        if (data.yearOfStudy && !allowed.includes(data.yearOfStudy)) {
+                          updateField('yearOfStudy', '');
+                        }
+                      }}
+                      disabled={isLocked}
+                    />
                     <div className='grid gap-5 sm:grid-cols-2'>
                       <TextField
                         field='firstName'
@@ -479,7 +527,7 @@ export function SignUpForm() {
                           <SelectValue placeholder={yearOfStudyJoinedPlaceholder} />
                         </SelectTrigger>
                         <SelectContent>
-                          {yearsOfStudy.map((year) => (
+                          {intakeYears.map((year) => (
                             <SelectItem key={year} value={year}>
                               {year}
                             </SelectItem>
@@ -583,12 +631,19 @@ export function SignUpForm() {
               {stepIndex === 0 ? (
                 <p className='mt-6 text-center text-sm text-muted-foreground'>
                   Already have an account?{' '}
-                  <Link
-                    href='/auth/signin'
-                    className='font-bold text-accent hover:underline'
-                  >
-                    Sign in
-                  </Link>
+                  {onSwitchToSignIn ? (
+                    <button
+                      type="button"
+                      onClick={onSwitchToSignIn}
+                      className="font-bold text-accent hover:underline"
+                    >
+                      Sign in
+                    </button>
+                  ) : (
+                    <Link href="/auth/signin" className="font-bold text-accent hover:underline">
+                      Sign in
+                    </Link>
+                  )}
                 </p>
               ) : null}
             </AuthCard>
@@ -596,6 +651,62 @@ export function SignUpForm() {
         )}
       </div>
     </div>
+  );
+}
+
+function RegistrationKindField({
+  value,
+  onChange,
+  disabled,
+}: {
+  value: 'member' | 'associate';
+  onChange: (kind: 'member' | 'associate') => void;
+  disabled: boolean;
+}) {
+  return (
+    <fieldset className="space-y-3" disabled={disabled}>
+      <legend className="text-sm font-semibold text-foreground">I am registering as</legend>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label
+          className={cn(
+            'flex cursor-pointer flex-col gap-1 rounded-lg border p-4 text-sm transition-colors',
+            value === 'member'
+              ? 'border-primary bg-primary/5'
+              : 'border-border hover:border-primary/40',
+          )}
+        >
+          <input
+            type="radio"
+            name="registration-kind"
+            value="member"
+            checked={value === 'member'}
+            onChange={() => onChange('member')}
+            className="sr-only"
+          />
+          <span className="font-semibold text-foreground">Current student</span>
+          <span className="text-muted-foreground">Active fellowship member</span>
+        </label>
+        <label
+          className={cn(
+            'flex cursor-pointer flex-col gap-1 rounded-lg border p-4 text-sm transition-colors',
+            value === 'associate'
+              ? 'border-primary bg-primary/5'
+              : 'border-border hover:border-primary/40',
+          )}
+        >
+          <input
+            type="radio"
+            name="registration-kind"
+            value="associate"
+            checked={value === 'associate'}
+            onChange={() => onChange('associate')}
+            className="sr-only"
+          />
+          <span className="font-semibold text-foreground">DIT alumni</span>
+          <span className="text-muted-foreground">Associate member</span>
+        </label>
+      </div>
+    </fieldset>
   );
 }
 

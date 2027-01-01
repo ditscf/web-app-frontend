@@ -8,7 +8,7 @@ Technical design for the ministries pages. The business rules are under "Scoped 
 
 | Function | Endpoint | Notes |
 | --- | --- | --- |
-| `listMinistries()` | `GET /v1/ministries/list` | Names only; used by onboarding |
+| `listMinistries()` | `GET /v1/ministries/list` | Id, name, optional cover fields; used by onboarding (cover ignored there) |
 | `listOwnMinistries()` | `GET /v1/ministries/mine` | Caller's current ministries: `{ ministries: [{ ministry, since }] }` |
 | `listMinistryLeaders()` | `GET /v1/ministries/leaders` | `{ operativeYear, ministries: [{ ministry, leader \| null }] }` |
 | `appointMinistryLeader(ministryId, fellowshipId)` | `POST /v1/ministries/:ministryId/leader` | Returns `{ ministry, fellowshipYear, leader, replaced \| null, joinedMinistry }` |
@@ -23,6 +23,7 @@ People in ministry responses carry `personId`, `fellowshipId`, `firstName`, `las
 
 - `/dashboard/ministries`, rendered by `components/ministries/ministries-overview.tsx`.
 - The "Ministries" nav item and the page use `canViewMinistryLeaders`: any onboarded member. The API has no policy action for this list; it only requires onboarding.
+- **Ministry card photos:** When the API returns `coverStorageKey`, cards load the cover via credentialed fetch (`components/media/authenticated-cover-image.tsx`). Otherwise the static map in `ministries-overview.tsx` is used. Operators upload covers in `/admin/catalog` (`backend/docs/design/media-assets.md`).
 - Each ministry shows its leader for the operative year ("Led by Bea Leader · 25160002 · since 1 Nov 2025") or "No leader yet".
 - A ministry name links to its member page for `canViewMinistryMembers(actor, ministryId, ownMinistryIds)`: the Chairman on every ministry, a Ministry Leader on the ministry they lead, and an ordinary member on ministries returned by `GET /v1/ministries/mine` (while there is an operative year). If that request fails, ordinary-member links are omitted; oversee links still work.
 - The heading line names the year and its status, taken from the response. With no operative year, it says no leaders are listed.

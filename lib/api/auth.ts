@@ -9,6 +9,16 @@ const fellowshipOfficeSchema = z.enum([
   'TREASURER',
 ]);
 
+const associateOfficeSchema = z.enum([
+  'CHAIRMAN',
+  'VICE_CHAIRMAN',
+  'GENERAL_SECRETARY',
+  'VICE_GENERAL_SECRETARY',
+  'TREASURER',
+  'VICE_TREASURER',
+  'BOARD_MEMBER',
+]);
+
 const eventRoleSchema = z.enum(['EVENT_CHAIRMAN', 'EVENT_TREASURER', 'EVENT_SECRETARY']);
 
 const actorEventRoleSchema = z.object({
@@ -39,6 +49,7 @@ const actorProfileSchema = z.object({
     .nullable(),
   responsibilities: z.object({
     offices: z.array(fellowshipOfficeSchema),
+    associateOffices: z.array(associateOfficeSchema),
     ministryLeadership: z
       .object({ ministry: z.object({ id: z.string(), name: z.string() }) })
       .nullable(),

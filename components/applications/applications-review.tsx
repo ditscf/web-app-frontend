@@ -29,6 +29,10 @@ import {
   type PendingApplication,
 } from '@/lib/api/applications';
 import {
+  approveAssociateApplication,
+  listAssociatePendingApplications,
+} from '@/lib/api/associates';
+import {
   getUserFacingMessage,
   toApiError,
   type ApiErrorKind,
@@ -36,6 +40,7 @@ import {
 import {
   canRegisterAssisted,
   canReviewApplications,
+  canReviewAssociateApplications,
 } from '@/lib/auth/access';
 import { yearOfStudyJoinedLabel } from '@/lib/onboarding-options';
 import { cn } from '@/lib/utils';
@@ -111,10 +116,13 @@ function ApplicationCardSkeleton() {
   );
 }
 
-export function ApplicationsReview() {
+export function ApplicationsReview({ realm = 'fellowship' }: { realm?: 'fellowship' | 'associate' }) {
   const actor = useCurrentActor();
-  const isAllowed = canReviewApplications(actor);
-  const canRegister = canRegisterAssisted(actor);
+  const isAssociateRealm = realm === 'associate';
+  const isAllowed = isAssociateRealm
+    ? canReviewAssociateApplications(actor)
+    : canReviewApplications(actor);
+  const canRegister = !isAssociateRealm && canRegisterAssisted(actor);
   const [listState, setListState] = useState<ListState>({ status: 'loading' });
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [selected, setSelected] = useState<PendingApplication | null>(null);
@@ -125,7 +133,7 @@ export function ApplicationsReview() {
     if (!isAllowed) return;
     let isActive = true;
 
-    listPendingApplications()
+    (isAssociateRealm ? listAssociatePendingApplications() : listPendingApplications())
       .then((applications) => {
         if (isActive) setListState({ status: 'ready', applications });
       })
@@ -143,7 +151,7 @@ export function ApplicationsReview() {
     return () => {
       isActive = false;
     };
-  }, [isAllowed, loadAttempt]);
+  }, [isAllowed, isAssociateRealm, loadAttempt]);
 
   const queueStats = useMemo(() => {
     if (listState.status !== 'ready') return null;
@@ -178,7 +186,9 @@ export function ApplicationsReview() {
 
     setIsApproving(true);
     try {
-      const result = await approveApplication(application.applicationId);
+      const result = await (isAssociateRealm
+        ? approveAssociateApplication(application.applicationId)
+        : approveApplication(application.applicationId));
       toast.success(`${getFullName(application)} is now a member`, {
         description: `Fellowship ID ${result.fellowshipId}. An activation email has been sent.`,
       });

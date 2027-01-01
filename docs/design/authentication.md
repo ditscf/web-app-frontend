@@ -56,9 +56,14 @@ If step 1 fails for any reason other than `401` (network, server error, origin r
 
 ### Route protection
 
-`proxy.ts` runs Auth.js on `/dashboard/:path*` and `/onboarding` only. Without a valid Auth.js session the request is redirected to `/auth/signin?callbackUrl=…` before the page renders.
+`proxy.ts` runs Auth.js on `/dashboard/:path*`, `/onboarding`, and `/auth/signin`.
 
-This is an optimistic check on the Auth.js cookie. It does not contact the API and does not check roles. The API still decides every data request.
+- **Protected routes:** Without a valid Auth.js session, the request is redirected to `/auth/signin?callbackUrl=…` before the page renders.
+- **Sign-in:** If Auth.js is still valid, `/auth/signin` redirects to `/dashboard/home` (onboarding gates apply inside the dashboard layout).
+
+The sign-in form also calls `GET /v1/auth/me` on load. When the API session cookie is still valid but Auth.js was cleared, it silently re-creates the Auth.js session and sends the member to onboarding or dashboard home without asking for a code again.
+
+This is an optimistic check on the Auth.js cookie for routing. The API still decides every data request and remains authoritative for expiry (`SESSION_TTL_SECONDS`, currently 1 hour).
 
 ## Session lifetime
 
@@ -93,22 +98,22 @@ The API session has a fixed lifetime from login (`SESSION_TTL_SECONDS`, currentl
 
 - **The Auth.js session can be created without the API.** The credentials bridge cannot verify the profile it receives, so someone can create an Auth.js session with made-up details. This only reaches an empty dashboard shell: `/me` returns `401` and signs them out, and no API data is available without the `ditscf.session` cookie. Closing this fully needs a backend handoff endpoint.
 - **`callbackUrl` is ignored.** After signing in, users always land on `/onboarding` or `/dashboard/home`. Honouring it must accept same-site paths only, to avoid open redirects.
-- **Signed-in users can open `/auth/signin`.** They are not redirected to the dashboard, because the Auth.js session may outlive the API session.
+- **Auth.js may lag the API on sign-in redirect.** `/auth/signin` redirects away when Auth.js is valid even if the API session has expired; `/me` on the dashboard then signs them out. The resume path only helps when the API cookie is still valid.
 - **No automated frontend tests.** Verification so far is manual.
 
 ## Deployment
 
 The API cookie only works reliably when the frontend and API are **same-site**.
 
-- **Different sites** (for example `ditscf.com` and `*.up.railway.app`): the cookie needs `SameSite=None; Secure` and is treated as a third-party cookie. Safari, iOS, Brave, and browsers that block third-party cookies will not keep it, so sign-in fails at step 3 above.
-- **Same site** (for example `ditscf.com` and `api.ditscf.com`): the cookie is first-party, and `SameSite=Lax` works. Moving the API from Railway to a VPS later is a DNS change.
+- **Different sites** (for example `ditscf.com` and the API on another registrable domain): the cookie needs `SameSite=None; Secure` and is treated as a third-party cookie. Safari, iOS, Brave, and browsers that block third-party cookies will not keep it, so sign-in fails at step 3 above.
+- **Same site** (for example `ditscf.com` and `api.ditscf.com`): the cookie is first-party, and `SameSite=Lax` works. Production API is on a **VPS** (SNT Hostings); use a subdomain on your fellowship domain when possible.
 
 Recommendation: serve the API from a custom subdomain such as `api.ditscf.com`. This is an open team decision.
 
 Settings that must match the deployment:
 
 - API: `FRONTEND_ORIGIN` must be the exact frontend origin. Vercel preview URLs are rejected by CORS and the origin check.
-- API: `COOKIE_SAME_SITE` and `COOKIE_SECURE` (`none`/`true` across sites, `lax`/`true` on one site), and `TRUST_PROXY=true` behind Railway or a reverse proxy.
+- API: `COOKIE_SAME_SITE` and `COOKIE_SECURE` (`none`/`true` across sites, `lax`/`true` on one site), and `TRUST_PROXY=true` behind the VPS reverse proxy.
 - Frontend: `NEXT_PUBLIC_API_URL` and `AUTH_SECRET`. On a VPS (not Vercel), Auth.js also needs `AUTH_TRUST_HOST=true` or `AUTH_URL`.
 
 Local development uses `localhost:3000` and `localhost:8000`, which are same-site. `COOKIE_SAME_SITE=none` with `COOKIE_SECURE=true` works in Chrome and Firefox over plain HTTP on localhost, but not in Safari. Use `lax`/`false` locally if Safari is needed.

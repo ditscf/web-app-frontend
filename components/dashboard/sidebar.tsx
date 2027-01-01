@@ -5,8 +5,10 @@ import {
   ClipboardCheck,
   ContactRound,
   HandCoins,
+  BookOpen,
   History,
   House,
+  ListChecks,
   Landmark,
   UserRound,
   UsersRound,
@@ -44,6 +46,8 @@ import {
   canViewMemberDirectory,
   canViewMinistryLeaders,
   canViewOfferings,
+  canViewFellowshipCashbook,
+  canViewFellowshipAttendance,
   canViewYearClosure,
   hasLeadershipResponsibilities,
 } from '@/lib/auth/access';
@@ -98,6 +102,18 @@ const NAV_ITEMS: NavItem[] = [
     label: 'Offerings',
     icon: HandCoins,
     isVisible: canViewOfferings,
+  },
+  {
+    href: '/dashboard/cashbook',
+    label: 'Cashbook',
+    icon: BookOpen,
+    isVisible: canViewFellowshipCashbook,
+  },
+  {
+    href: '/dashboard/fellowship-attendance',
+    label: 'Attendance',
+    icon: ListChecks,
+    isVisible: canViewFellowshipAttendance,
   },
   {
     href: '/dashboard/year-closure',

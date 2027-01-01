@@ -12,15 +12,22 @@ export function SectionHeader({
   eyebrow,
   title,
   text,
+  secondaryText,
   center,
   tone = 'light',
 }: {
   eyebrow: string;
   title: string;
   text?: string;
+  secondaryText?: string;
   center?: boolean;
   tone?: 'light' | 'dark';
 }) {
+  const bodyClass = cn(
+    'text-base leading-7',
+    tone === 'dark' ? 'text-sidebar-foreground/70' : 'text-muted-foreground',
+    center && 'mx-auto',
+  );
   return (
     <motion.div
       className={cn('max-w-3xl', center && 'mx-auto text-center')}
@@ -47,15 +54,10 @@ export function SectionHeader({
         {title}
       </h2>
       {text ? (
-        <p
-          className={cn(
-            'mt-4 max-w-2xl text-base leading-7',
-            tone === 'dark' ? 'text-sidebar-foreground/70' : 'text-muted-foreground',
-            center && 'mx-auto',
-          )}
-        >
-          {text}
-        </p>
+        <p className={cn('mt-4 max-w-2xl', bodyClass)}>{text}</p>
+      ) : null}
+      {secondaryText ? (
+        <p className={cn('mt-3 max-w-2xl', bodyClass)}>{secondaryText}</p>
       ) : null}
     </motion.div>
   );

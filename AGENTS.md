@@ -6,7 +6,7 @@ This directory is the DITSCF-MS frontend only. It is a separate project from the
 
 DITSCF-MS is a Fellowship Management System being designed for DITSCF.
 
-The project is currently in the requirements and system-design phase. The technology stack and implementation architecture have not yet been finalized.
+The stack is Next.js (App Router), Auth.js, Tailwind v4, and shadcn/Radix. The member dashboard and `/admin` console are implemented; V1 is in production.
 
 The project should evolve from documented requirements and team decisions rather than assumptions.
 
@@ -84,7 +84,7 @@ MCP-specific workflows and decisions should be documented under `docs/mcp/`.
 
 ## Current Phase
 
-V1 dashboard features through member-access views (my events, past years) are implemented (`docs/roadmap.md`). Event contributions **UI is V2** (backend APIs exist). Super admin later-year open, year switcher, and read-only members and offerings are at `/admin`. Later: super admin date-of-birth correction.
+**V1 complete** — production in use (`docs/roadmap.md`). `/admin` includes catalog and pending registrations. Event contributions **UI is V2** (backend APIs exist). **Phase 2:** `../docs/V2_KICKOFF.md` (photos, daily attendance, etc.). Deferred super admin: date-of-birth correction and account recovery — review at start of each V2 epic.
 
 When the parent workspace is open, shared coordination lives in `../docs/PROJECT_CONTEXT.md` (outside this Git repo).
 

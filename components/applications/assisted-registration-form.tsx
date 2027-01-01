@@ -26,7 +26,7 @@ import {
   yearOfStudyJoinedError,
   yearOfStudyJoinedLabel,
   yearOfStudyJoinedPlaceholder,
-  yearsOfStudy,
+  studentIntakeYears,
 } from '@/lib/onboarding-options';
 import { isValidEmail, isValidPhone } from '@/lib/validation';
 import { cn } from '@/lib/utils';
@@ -291,7 +291,7 @@ export function AssistedRegistrationForm({
           placeholder={yearOfStudyJoinedPlaceholder}
           disabled={isSubmitting}
           onValueChange={(value) => updateField('yearOfStudy', value)}
-          options={yearsOfStudy}
+          options={studentIntakeYears}
         />
         <SelectField
           id='assisted-course'

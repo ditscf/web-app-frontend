@@ -2,9 +2,9 @@
 
 import { MapPin } from 'lucide-react';
 import { BrandLockup } from '@/components/landing/brand-lockup';
-import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
-import { navItems, socialLinks } from '@/lib/site-content';
+import Link from 'next/link';
+import { associatesPublicNav, navItems, socialLinks } from '@/lib/site-content';
 
 export function Footer() {
   return (
@@ -24,10 +24,17 @@ export function Footer() {
             </h2>
             <div className="mt-4 grid gap-3 text-sm text-sidebar-foreground/75">
               {navItems.map((item) => (
-                <a key={item} href={`#${item.toLowerCase()}`} className="hover:text-sidebar-foreground">
+                <a
+                  key={item}
+                  href={`/#${item.toLowerCase()}`}
+                  className="hover:text-sidebar-foreground"
+                >
                   {item}
                 </a>
               ))}
+              <Link href={associatesPublicNav.href} className="hover:text-sidebar-foreground">
+                {associatesPublicNav.label}
+              </Link>
             </div>
           </div>
           <div>
@@ -43,16 +50,15 @@ export function Footer() {
                 const Icon = link.icon;
                 return (
                   <li key={link.label}>
-                    <Button
-                      asChild
-                      variant="ghost"
-                      className="h-auto justify-start gap-3 p-0 text-sm font-semibold tracking-normal text-sidebar-foreground normal-case hover:bg-transparent hover:text-sidebar-primary [&_svg]:size-5!"
+                    <a
+                      href={link.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-3 text-sm font-semibold text-sidebar-foreground/80 transition-colors hover:text-sidebar-primary"
                     >
-                      <a href={link.href} target="_blank" rel="noopener noreferrer">
-                        <Icon size={20} aria-hidden />
-                        {link.label}
-                      </a>
-                    </Button>
+                      <Icon className="size-5 shrink-0" aria-hidden />
+                      {link.label}
+                    </a>
                   </li>
                 );
               })}

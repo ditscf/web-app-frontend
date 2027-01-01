@@ -1,8 +1,8 @@
 'use client';
 
 import { Activity, BookOpen, CalendarDays, Camera, Crown, Megaphone, Mic, Music, UserRound, UsersRound } from 'lucide-react';
-import Image from 'next/image';
 import Link from 'next/link';
+import { AuthenticatedCoverImage } from '@/components/media/authenticated-cover-image';
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import {
@@ -294,14 +294,24 @@ export function MinistriesOverview() {
                       )}
                     >
                         <div style={{ backgroundColor: color }} className="relative isolate flex min-h-32 overflow-hidden flex-col items-start justify-between gap-5 p-4 text-white">
-                          <Image
-                            src={photo}
-                            alt=""
-                            fill
-                            sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
-                            className="-z-20 object-cover object-[center_40%]"
-                            priority={index < 3}
-                          />
+                          {item.ministry.coverStorageKey ? (
+                            <AuthenticatedCoverImage
+                              storageKey={item.ministry.coverStorageKey}
+                              fallbackSrc={photo}
+                              alt=""
+                              fill
+                              sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                              className="-z-20 object-cover object-[center_40%]"
+                              priority={index < 3}
+                            />
+                          ) : (
+                            // eslint-disable-next-line @next/next/no-img-element -- static ministry fallback
+                            <img
+                              src={photo}
+                              alt=""
+                              className="absolute inset-0 -z-20 size-full object-cover object-[center_40%]"
+                            />
+                          )}
                           <span aria-hidden className="absolute inset-0 -z-10" style={{ background: `linear-gradient(110deg, ${color}dd, ${color}30), linear-gradient(to top, #061320d9, transparent 75%)` }} />
                           <span className="grid size-9 place-items-center rounded-lg bg-white/20"><MinistryIcon size={19} aria-hidden /></span>
                           <h3 className="relative text-lg leading-tight font-semibold tracking-tight text-white">

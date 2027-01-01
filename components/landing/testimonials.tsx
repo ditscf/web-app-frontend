@@ -8,7 +8,7 @@ import { testimonials } from '@/lib/site-content';
 
 export function Testimonials() {
   return (
-    <section className="bg-background py-20 md:py-24">
+    <section id="testimonials" className="bg-background py-20 md:py-24">
       <div className='mx-auto w-full max-w-6xl px-4'>
         <SectionHeader
           center
