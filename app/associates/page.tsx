@@ -4,7 +4,7 @@ import { AssociatesPublicPage } from '@/components/landing/associates-public-pag
 export const metadata: Metadata = {
   title: 'Associates | DITSCF',
   description:
-    'Alumni and friends of DIT Students Christian Fellowship — leadership, sign-in, and registration for the associate realm.',
+    'Former DITSCF members who stay in fellowship after graduation—supporting student welfare, mission, and community through the associate realm.',
 };
 
 export default function AssociatesPage() {

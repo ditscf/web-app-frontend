@@ -8,6 +8,7 @@ import { Header } from '@/components/landing/header';
 import { SectionHeader } from '@/components/landing/section-header';
 import { Button } from '@/components/ui/button';
 import { ASSOCIATE_SIGN_UP_PATH, SIGN_IN_PATH } from '@/constants/constant';
+import { associatePublicLeaderImages } from '@/lib/associate-public-leader-images';
 
 export function AssociatesPublicPage() {
   return (
@@ -18,9 +19,10 @@ export function AssociatesPublicPage() {
           <div className="mx-auto w-full max-w-6xl px-4">
             <SectionHeader
               tone="dark"
-              eyebrow="DITSCF Alumni"
-              title="Associates stay connected after campus."
-              text="Graduates of the fellowship join mission and outreach, stay in community, and support the student body through the associate realm."
+              eyebrow="DITSCF Associates"
+              title="Alumni who remain family in the fellowship."
+              text="Associates are former members who served on campus-leading ministries, joining fellowship life, and taking part in outreach. Graduation marks a new season, not a farewell."
+              secondaryText="They stay connected through the associate realm: supporting student welfare, standing with the fellowship in practical needs, and strengthening mission and community long after their student years."
             />
             <div className="mt-8 flex flex-wrap gap-3">
               <Button asChild size="lg" className="rounded-[0.7rem]">
@@ -37,7 +39,7 @@ export function AssociatesPublicPage() {
             </div>
           </div>
         </section>
-        <AssociateLeadership showWhenEmpty />
+        <AssociateLeadership showWhenEmpty leaderImages={associatePublicLeaderImages} />
         <Footer />
       </main>
     </MotionConfig>

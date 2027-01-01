@@ -12,6 +12,28 @@ export const ASSOCIATE_EXECUTIVE_OFFICES: AssociateOffice[] = [
 
 export const ASSOCIATE_BOARD_SIZE = 4;
 
+/** Short role blurbs for the public associate leadership cards (mirrors student leadership tone). */
+export function associateOfficeDescription(office: AssociateOffice): string {
+  switch (office) {
+    case 'CHAIRMAN':
+      return 'Team direction, unity, and vision for the associates.';
+    case 'VICE_CHAIRMAN':
+      return 'Operations, coordination, and support to the chairman.';
+    case 'GENERAL_SECRETARY':
+      return 'Records, communication, and governance for alumni.';
+    case 'VICE_GENERAL_SECRETARY':
+      return 'Follow-up, documentation, and secretariat support.';
+    case 'TREASURER':
+      return 'Finance stewardship and accountability for associate giving.';
+    case 'VICE_TREASURER':
+      return 'Treasury support, reporting, and financial records.';
+    case 'BOARD_MEMBER':
+      return 'Governance and counsel alongside associate executives.';
+    default:
+      return 'Serving DIT alumni and friends of the fellowship.';
+  }
+}
+
 export function associateOfficeLabel(
   office: PublicAssociateLeadership['executives'][number]['office'],
 ): string {

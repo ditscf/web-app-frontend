@@ -17,13 +17,13 @@ export function Leadership() {
       <div className='mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-5'>
         {leaders.map((leader) => (
           <Card key={leader.role} className="overflow-hidden border border-border text-center shadow-none ring-0">
-            <div className='relative h-44'>
+            <div className="relative aspect-[4/5] w-full overflow-hidden bg-muted">
               <Image
                 src={leader.image}
-                alt=''
+                alt=""
                 fill
-                sizes='(min-width: 1024px) 220px, (min-width: 640px) 50vw, 100vw'
-                className='object-cover'
+                sizes="(min-width: 1024px) 220px, (min-width: 640px) 50vw, 100vw"
+                className="object-cover object-top"
               />
             </div>
             <div className='p-5'>

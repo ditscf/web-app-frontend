@@ -12,6 +12,7 @@ import {
 import type { AssociateOffice } from '@/lib/auth/access';
 import {
   ASSOCIATE_EXECUTIVE_OFFICES,
+  associateOfficeDescription,
   associateOfficeLabel,
 } from '@/lib/auth/associate-office-labels';
 import { cn } from '@/lib/utils';
@@ -43,18 +44,18 @@ function leaderInitials(name: string): string {
 function LeaderCard({
   name,
   role,
+  description,
   imageSrc,
   featured = false,
   isPlaceholder = false,
 }: {
   name: string;
   role: string;
+  description: string;
   imageSrc?: StaticImageData | string | null;
   featured?: boolean;
   isPlaceholder?: boolean;
 }) {
-  const photoHeight = featured ? 'h-52 md:h-56' : 'h-44';
-
   return (
     <Card
       className={cn(
@@ -64,8 +65,7 @@ function LeaderCard({
     >
       <div
         className={cn(
-          'relative overflow-hidden bg-[#104366]',
-          photoHeight,
+          'relative aspect-[4/5] w-full overflow-hidden bg-[#104366]',
           isPlaceholder && 'bg-muted',
         )}
       >
@@ -75,7 +75,7 @@ function LeaderCard({
             alt=""
             fill
             sizes={featured ? '(min-width: 768px) 320px, 90vw' : '(min-width: 768px) 240px, 45vw'}
-            className="object-cover object-center"
+            className="object-cover object-top"
           />
         ) : (
           <span
@@ -103,7 +103,7 @@ function LeaderCard({
         </CardTitle>
         {!isPlaceholder ? (
           <CardDescription className="mt-3 text-sm leading-6">
-            Serving DIT alumni and friends of the fellowship.
+            {description}
           </CardDescription>
         ) : (
           <CardDescription className="mt-3 text-sm leading-6">
@@ -143,6 +143,7 @@ function ExecutiveSlot({
       <LeaderCard
         name={`${row.firstName} ${row.lastName}`}
         role={role}
+        description={associateOfficeDescription(office)}
         imageSrc={images?.[office] ?? null}
         featured={featured}
       />
@@ -152,6 +153,7 @@ function ExecutiveSlot({
     <LeaderCard
       name="To be announced"
       role={role}
+      description={associateOfficeDescription(office)}
       imageSrc={null}
       featured={featured}
       isPlaceholder
@@ -176,8 +178,8 @@ function ExecutiveHierarchy({
       </div>
 
       <div className="grid gap-5 sm:grid-cols-3">
-        <ExecutiveSlot office="VICE_CHAIRMAN" byOffice={byOffice} images={images} />
         <ExecutiveSlot office="GENERAL_SECRETARY" byOffice={byOffice} images={images} />
+        <ExecutiveSlot office="VICE_CHAIRMAN" byOffice={byOffice} images={images} />
         <ExecutiveSlot office="VICE_GENERAL_SECRETARY" byOffice={byOffice} images={images} />
       </div>
 
@@ -198,6 +200,7 @@ function ExecutiveHierarchy({
                 key={`board-${row.fellowshipId}`}
                 name={`${row.firstName} ${row.lastName}`}
                 role={associateOfficeLabel('BOARD_MEMBER')}
+                description={associateOfficeDescription('BOARD_MEMBER')}
                 imageSrc={images?.BOARD_MEMBER ?? null}
               />
             ))}
@@ -250,9 +253,10 @@ export function AssociateLeadership({
         <div className="mx-auto w-full max-w-6xl px-4">
           <SectionHeader
             center
-            eyebrow="Fellowship Year"
-            title="Associate leadership"
-            text="Officer appointments for the associate fellowship will appear here once published."
+            eyebrow="Governance"
+            title="Leadership that carries campus service into alumni years"
+            text="Associate executives are graduates who once worked and walked with the student fellowship. They steward coordination, welfare, and outreach on behalf of all associates."
+            secondaryText="Officer appointments will be listed here once published for the operative year."
           />
           <ExecutiveHierarchy
             data={{ fellowshipYear: null, executives: [], board: [] }}
@@ -269,8 +273,8 @@ export function AssociateLeadership({
         <div className="mx-auto w-full max-w-6xl px-4">
           <SectionHeader
             center
-            eyebrow="Fellowship Year"
-            title="Alumni leadership"
+            eyebrow="Governance"
+            title="Leadership that carries campus service into alumni years"
           />
           <p className="mt-8 text-center text-muted-foreground">Loading leadership…</p>
         </div>
@@ -285,11 +289,12 @@ export function AssociateLeadership({
       <div className="mx-auto w-full max-w-6xl px-4">
         <SectionHeader
           center
-          eyebrow="Fellowship Year"
-          title="Alumni who lead alongside the student fellowship"
-          text={
+          eyebrow="Governance"
+          title="Leadership that carries campus service into alumni years"
+          text="These officers are associates who served as student members-now appointed to guide welfare, coordination with student leadership, and alumni participation in fellowship life."
+          secondaryText={
             data.fellowshipYear
-              ? `Associate officers for ${data.fellowshipYear.label}.`
+              ? `Executive line-up for fellowship year ${data.fellowshipYear.label}.`
               : undefined
           }
         />
