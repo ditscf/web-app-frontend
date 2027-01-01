@@ -138,13 +138,14 @@ function ExecutiveSlot({
 }) {
   const row = byOffice.get(office);
   const role = associateOfficeLabel(office);
+  const imageSrc = images?.[office] ?? null;
   if (row) {
     return (
       <LeaderCard
         name={`${row.firstName} ${row.lastName}`}
         role={role}
         description={associateOfficeDescription(office)}
-        imageSrc={images?.[office] ?? null}
+        imageSrc={imageSrc}
         featured={featured}
       />
     );
@@ -154,9 +155,9 @@ function ExecutiveSlot({
       name="To be announced"
       role={role}
       description={associateOfficeDescription(office)}
-      imageSrc={null}
+      imageSrc={imageSrc}
       featured={featured}
-      isPlaceholder
+      isPlaceholder={!imageSrc}
     />
   );
 }
